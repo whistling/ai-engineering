@@ -13,8 +13,14 @@ ToyLLM for a real provider client and the control flow is identical.
 
 from __future__ import annotations
 
+import ast
+import operator
 from dataclasses import dataclass, field
 from typing import Any, Callable
+
+ARITHMETIC = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+MAX_EXPR_CHARS = 100
+MAX_MAGNITUDE = 1e12
 
 
 @dataclass
@@ -72,14 +78,30 @@ class ToolRegistry:
             return f"error: {type(e).__name__}: {e}"
 
 
+def evaluate(node: ast.AST) -> float:
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        value = node.value
+    elif isinstance(node, ast.BinOp) and type(node.op) in ARITHMETIC:
+        value = ARITHMETIC[type(node.op)](evaluate(node.left), evaluate(node.right))
+    elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        value = -evaluate(node.operand)
+    else:
+        raise ValueError("only numbers, + - * / and parentheses are allowed")
+    if abs(value) > MAX_MAGNITUDE:
+        raise ValueError("number is too large")
+    return value
+
+
 def calculator(expr: str) -> str:
     """简易计算器工具（仅允许安全数学字符，防止恶意代码注入）"""
     allowed = set("0123456789+-*/(). ")
     if not set(expr).issubset(allowed):
         return "error: illegal character in expr"
+    if len(expr) > MAX_EXPR_CHARS:
+        return "error: expression is too long"
     try:
-        # 在受限环境内执行数学算式 eval
-        return str(eval(expr, {"__builtins__": {}}, {}))
+        # 使用安全的 AST 求值器计算数学算式
+        return str(evaluate(ast.parse(expr.strip(), mode="eval").body))
     except Exception as e:
         return f"error: {type(e).__name__}: {e}"
 

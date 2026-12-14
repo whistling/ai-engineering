@@ -1,88 +1,90 @@
-# Evidence: cheatsheets/sglang-serving.md (after trim pass)
+# Evidence: cheatsheets/sglang-serving.md
 
-Paths are relative to /private/tmp/aiefs-cheatsheets/manuals/sglang-101/. S = sections/, C = capture/, O = capture/out/.
+Abbreviations: S = manuals/sglang-101/sections, R = manuals/sglang-101, C = manuals/sglang-101/capture, O = manuals/sglang-101/capture/gpu/out-l4.
 
-## Front matter
-- subtitle pin 0.5.22: manual.json lines 9-15
+## Start a server (annotated-code, 3 lines)
+- HF_HUB_OFFLINE=1 for offline runs: C/README.md:52
+- sglang serve flags --model-path, --host, --port: O/server-default.command.txt:1
+- --enable-cache-report, --enable-metrics, --mem-fraction-static 0.85: O/server-default.command.txt:1
+- /ready returns 200 when ready: S/7-1-operating-sglang.md:16
 
-## Tasks (task-table, 8)
-- sglang serve --model-path --port 30000: O/server-default.command.txt:1
-- POST /generate {"text": ...}: C/one_request.py:13
-- POST /v1/chat/completions: C/one_request.py:17
-- GET /ready readiness: S/7-1:49,57
-- GET /metrics: C/run.py:94, S/5-2:11
-- fixed concurrency cap --max-concurrency 8: C/run.py:34, S/5-1:29
-- fixed request rate --request-rate (default inf): S/5-1:42
-- docker stop sends SIGTERM to main process: S/7-1:118
+## Three processes (architecture, 6 nodes)
+- Client sends POST /generate: S/1-1-install-sglang-and-serve-your-first-model.md:135
+- TokenizerManager converts text to token ids: S/2-1-sglang-serve-and-the-three-processes.md:20
+- Scheduler runs batches over the KV pool: S/2-1-sglang-serve-and-the-three-processes.md:24
+- Detokenizer turns ids back to text: S/2-1-sglang-serve-and-the-three-processes.md:26
+- Model on GPU runs the forward pass: S/2-1-sglang-serve-and-the-three-processes.md:28
+- KV pool stores slots per token: S/3-1-kv-bytes-per-token-and-the-kv-pool.md:32
 
-## Start the server (terminal 1) (annotated-code, 5 lines)
-- sglang serve --model-path --port 30000 --enable-cache-report --enable-metrics --mem-fraction-static 0.4: O/server-default.command.txt:1
-- cache report and metrics meaning: S/r-1:35,57. fraction meaning: S/3-2:55
+## Requests and checks (task-table, 8 rows)
+- POST /generate native request: S/1-1-install-sglang-and-serve-your-first-model.md:135
+- POST /v1/chat/completions OpenAI format: S/2-5-streaming-stop-strings-and-the-openai-api.md:22
+- meta_info field cached_tokens: S/2-5-streaming-stop-strings-and-the-openai-api.md:32
+- /ready readiness probe: S/7-1-operating-sglang.md:16
+- --random-range-ratio 1.0: S/5-1-sglang-benchmark-serving.md:44
+- --max-concurrency 8: S/5-1-sglang-benchmark-serving.md:48
+- --request-rate for fixed arrivals: S/5-1-sglang-benchmark-serving.md:74
+- test_deterministic with --n-trials and --test-mode: S/4-6-deterministic-inference-and-logprobs.md:52
 
-## Benchmark it (terminal 2) (annotated-code, 5 lines)
-- benchmark --backend sglang --port 30000 --dataset-name random --random-input-len 512 --random-output-len 128 --random-range-ratio 1.0: C/run.py:23,26, S/5-1:27-29
-- default range ratio 0.0 halves prompts: S/5-1:40,45
-- --num-prompts 32 --max-concurrency 8: C/run.py:34. 255.63 tok/s: O/bench-random-c8.txt:23
+## Benchmark your server (command-table, 4 rows)
+- python -m sglang.benchmark.serving --backend sglang --port 30000 --dataset-name random --num-prompts 32 --max-concurrency 8 --seed 7: S/5-1-sglang-benchmark-serving.md:29-31
+- --random-input-len 512 --random-output-len 128: S/5-1-sglang-benchmark-serving.md:30
+- --random-range-ratio default 0.0 halves the average prompt: S/5-1-sglang-benchmark-serving.md:44,49
+- --request-rate sends on a schedule, a cap is a closed loop: S/5-1-sglang-benchmark-serving.md:46,308
 
-## Key flags (command-table, 8)
-- --mem-fraction-static: S/3-2:55
-- --max-total-tokens: S/r-1:12
-- --max-running-requests at the knee: S/r-1:13, S/5-1:131
-- --chunked-prefill-size: S/r-1:14, meaning S/2-1:75
-- --schedule-policy lpm: S/2-2:62-71
-- --schedule-conservativeness 1.3: S/2-3:114
-- --disable-radix-cache: S/r-1:31
-- --tp-size: S/6-1:13
+## Defaults that matter (defaults, 7 rows)
+- --schedule-policy fcfs: S/2-2-the-scheduler-loop-and-schedule-policy.md:68
+- --schedule-conservativeness 1.0: S/2-3-admission-and-retraction.md:24
+- --radix-eviction-policy lru: S/3-5-eviction-policies-and-hicache.md:20
+- --kv-cache-dtype auto: S/3-1-kv-bytes-per-token-and-the-kv-pool.md:72
+- --stream-interval 1: S/2-5-streaming-stop-strings-and-the-openai-api.md:62
+- --tp-size 1: S/6-1-tp-size-dp-size-and-attn-dp-size.md:22
+- sgl-router --policy round_robin default, cache_aware for chat with --kv-events-config: S/6-4-sgl-model-gateway.md:70,83
 
-## Three processes (architecture, 6 nodes, 6 edges)
-- TokenizerManager main process: S/2-1:19. Scheduler owns GPU: S/2-1:21. DetokenizerManager: S/2-1:23
-- ZMQ links: S/2-1:25. port 30000: S/2-1:46
-- UnifiedRadixCache, match_prefix: S/3-3:60,77
-- KV pool one slot per token: S/3-1:59
+## Fix these errors (troubleshooting, 7 rows)
+- [METAL] Command buffer execution failed, 87 percent pool, 0.4 fix: S/3-2-mem-fraction-static-and-startup-sizing.md:22, 60
+- Median TTFT near 28 s, admission queue: S/2-3-admission-and-retraction.md:72
+- KV cache pool is full. Retract requests. with max_new_tokens: S/2-3-admission-and-retraction.md:97
+- The memory capacity is unbalanced, no flag disables it: S/6-1-tp-size-dp-size-and-attn-dp-size.md:115
+- cuda graph: False under load, --cuda-graph-max-bs-decode: S/4-1-forwardmode-and-cuda-graphs.md:72
+- ambiguous option --cuda-graph-max-bs, split flags: S/4-1-forwardmode-and-cuda-graphs.md:162
+- #cached-token: 0 with random ID at start: S/3-4-prefix-friendly-prompts.md:12
 
-## One request, end to end (flow, 7)
-- 1: S/2-1:19,25. 2: S/2-2:21,62. 3: S/3-3:60, S/2-2:53. 4: S/2-3:19
-- 5: S/2-2:22,26. 6: S/2-2:22,24. 7: S/2-1:23
+## Tune in this order (flow, 6 steps)
+- Measure at three caps with --random-range-ratio 1.0: S/7-1-operating-sglang.md:88, S/5-1-sglang-benchmark-serving.md:44
+- Set --mem-fraction-static on shared machines: S/7-1-operating-sglang.md:90
+- Shared text first, no request ID at start: S/7-1-operating-sglang.md:92
+- Cap --max-running-requests at the knee: S/7-1-operating-sglang.md:94
+- Change kernels one at a time, graph and attention: S/7-1-operating-sglang.md:96
+- Add --tp-size or --dp-size when one replica saturates: S/6-1-tp-size-dp-size-and-attn-dp-size.md:22
 
-## Defaults in the code (8, all S/r-1)
-- mem-fraction-static None: r-1:11. max-running-requests None: r-1:13. chunked-prefill-size None: r-1:14
-- schedule-conservativeness 1.0: r-1:16. schedule-policy fcfs: r-1:23. enable-cache-report False: r-1:35
-- enable-metrics None, resolves to off: r-1:57. watchdog-timeout 300 s: r-1:58
+## Numbers to watch (concepts, 5 bullets)
+- sglang:token_usage near 1.0: S/5-2-the-metrics-endpoint.md:42
+- sglang:num_queue_reqs above 0 for minutes: S/5-2-the-metrics-endpoint.md:62
+- sglang:cache_hit_rate and sglang:prefill_effective_tokens_total: S/5-2-the-metrics-endpoint.md:32, 50
+- cached_tokens reused prompt tokens: S/2-5-streaming-stop-strings-and-the-openai-api.md:32
+- Goodput meets TTFT and TPOT together: S/1-3-what-the-server-does-with-your-request.md:50
 
-## Key metrics (concepts, 8)
-- TTFT, ITL, queue time histograms: S/r-2:11,12,15. p99 over 5 min alert: S/5-2:81
-- num_queue_reqs, token_usage, num_retracted_reqs alerts: S/5-2:83-85
-- prefill_effective_tokens_total windowed hit rate: S/5-2:47,66
-- cache_hit_rate last interval: S/5-2:39
+## Incidents on record (concepts, 4 bullets)
+- Issue #36889 Mamba cap to 2: S/2-2-the-scheduler-loop-and-schedule-policy.md:156
+- Issue #17411 FlashInfer Hopper seven times slower: S/4-2-attention-backend.md:12
+- Issue #5274 EAGLE-3 concurrency 20: S/4-4-speculative-decoding.md:12
+- Issue #35129 hash removal 66.8 to 94.4 percent: S/3-4-prefix-friendly-prompts.md:62
 
-## Log lines to read (command-table, 8)
-- bytes_per_slot=114688, pool_size=181574: O/server-default.log:61
-- max_total_num_tokens=181574, max_running_requests=4096: O/server-default.log:70
-- #new-token: 3, #cached-token: 2: O/server-default.log:94, S/2-1 listing via 1-2:87
-- #running-req: 5 ... #queue-req: 11: O/server-small-pool.log:118
-- KV cache pool is full. Retract requests.: S/2-3:82
-- crashed with exit code -15: O/server-default.log:566, S/2-1:111
-- Insufficient Memory: O/oom-exploratory.log:15, S/3-2:43 (memory outside the pool)
+## Glossary (glossary, 5 bullets)
+- ITL inter-token latency: S/1-3-what-the-server-does-with-your-request.md:48
+- MLA multi-head latent attention: S/3-1-kv-bytes-per-token-and-the-kv-pool.md:52
+- MoE mixture of experts: S/6-2-moe-serving-deepep-and-eplb.md:12
+- EPLB expert placement load balancing: S/6-2-moe-serving-deepep-and-eplb.md:62
+- PD prefill-decode disaggregation: S/6-3-prefill-decode-disaggregation.md:12
 
-## Troubleshooting (8)
-- Insufficient Memory, 87 percent, 0.4: S/r-3:11
-- RuntimeError, --disable-overlap-schedule, keep overlap on: S/r-3:12
-- retractions, raise conservativeness: S/2-3:114, S/r-3:21
-- high TTFT fast TPOT, past knee, cap: S/2-3:65-74, S/5-1:123,131
-- no cached_tokens without --enable-cache-report: S/1-2:133
-- #cached-token near 0, id at start, shared text first: S/3-4:29-33
-- health check failed, 20 s, /ready: S/r-3:70
-- crash line at shutdown, process group: S/r-3:13
+## Questions (qa, 3 bullets)
+- Tokenizer process first when idle GPU: S/2-1-sglang-serve-and-the-three-processes.md:78
+- Pool never full at 64 users: S/3-2-mem-fraction-static-and-startup-sizing.md:182
+- Pin a tag such as v0.5.22, not latest: S/7-1-operating-sglang.md:12
 
-## Glossary (8)
-- TTFT: S/r-4:71, expansion S/3-3:16. TPOT: S/r-4:69, O/bench-shared-prefix.txt:40. ITL: S/r-4:34, O/bench-shared-prefix.txt:46
-- KV cache: S/r-4:35. TP: S/r-4:65. DP: S/r-4:20. EP: S/r-4:25. PD: S/r-4:55
-
-## Q&A (5)
-- GIL: S/2-1:3,13. Five requests, 768 each: S/2-3:38. 2,998 of 2,999: S/3-3:65
-- 0.942 vs 0.636, trust counters: S/5-2:56,111. Knee at or below 8: S/5-1:123
-
-## Tips (6)
-- --random-range-ratio 1.0: S/5-1:47. p50/p99 TTFT and TPOT: S/5-1:129
-- steps of 0.02: S/3-2:88. radix cache on, measure hit rate per feature: S/3-3:98-102
-- pin lmsysorg/sglang:v0.5.22: S/7-1:24,161. mount ~/.cache/sglang: S/7-1:41,162
+## Tips (tips, 4 bullets)
+- --enable-cache-report and --enable-metrics at start: S/2-5-streaming-stop-strings-and-the-openai-api.md:32, S/5-2-the-metrics-endpoint.md:12
+- Pool size in the startup log: S/2-1-sglang-serve-and-the-three-processes.md:42
+- SIGTERM to the main process only: S/7-1-operating-sglang.md:104,250
+- SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION=false: S/7-1-operating-sglang.md:18

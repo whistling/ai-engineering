@@ -90,7 +90,15 @@
   }
 
   function projectHref(id, stageId) {
-    var href = 'project?id=' + encodeURIComponent(id) + (stageId ? '&stage=' + encodeURIComponent(stageId) : '');
+    var routes = window.AIFSRouteLinks;
+    if (routes && routes.isStaticPreview()) {
+      return routes.adaptHref('project?id=' + encodeURIComponent(id) + (stageId ? '&stage=' + encodeURIComponent(stageId) : ''));
+    }
+    return '/projects/' + encodeURIComponent(id) + (stageId ? '?stage=' + encodeURIComponent(stageId) : '');
+  }
+
+  function lessonHref(path) {
+    var href = 'lesson.html?path=' + path;
     return window.AIFSRouteLinks ? window.AIFSRouteLinks.adaptHref(href) : href;
   }
 
@@ -179,11 +187,13 @@
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, label, href) {
       var url = href.replace(/&amp;/g, '&');
       var external = /^https?:\/\//.test(url);
-      if (!external && !/^#/.test(url)) {
+      if (/^#/.test(url)) url = window.location.pathname + window.location.search + url;
+      else if (!external) {
         if (/^phases\//.test(url)) url = 'lesson.html?path=' + url.replace(/\/$/, '');
         else url = repoFileUrl(normalizePath(baseDir + '/' + url));
       }
-      return '<a href="' + esc(url) + '"' + (external || !/^lesson/.test(url) ? ' target="_blank" rel="noopener"' : '') + '>' + label + '</a>';
+      var local = /^lesson/.test(url) || url.charAt(0) === '/';
+      return '<a href="' + esc(url) + '"' + (local ? '' : ' target="_blank" rel="noopener"') + '>' + label + '</a>';
     });
     out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>');
@@ -313,8 +323,8 @@
     return '<span class="pj-badge core">core</span>';
   }
 
-  function projectCard(project) {
-    var done = project.stages.filter(function (stage) { return !!progressFor(project.id)[stage.id]; }).length;
+  function projectCard(project, progress) {
+    var done = project.stages.filter(function (stage) { return !!progress[stage.id]; }).length;
     var total = project.stages.length;
     var pct = total ? Math.round((done / total) * 100) : 0;
     return '<a class="pj-card is-ready" href="' + projectHref(project.id) + '">' +
@@ -382,6 +392,22 @@
     ].map(function (s) { return '<div><strong>' + formatCount(s[0]) + '</strong><span>' + s[1] + '</span></div>'; }).join('');
 
     var start = document.getElementById('pjStartLink');
+    var preview = document.getElementById('pjPreview');
+    var search = document.getElementById('pjSearch');
+    var count = document.getElementById('pjCount');
+
+    function showPreview(project) {
+      if (!project) return;
+      if (start) start.href = projectHref(project.id);
+      if (!preview) return;
+      preview.hidden = false;
+      preview.innerHTML = '<div class="pj-eyebrow">First project · ' + countLabel(project.stages.length, 'stage', 'stages') + '</div>' +
+        '<h2><a href="' + projectHref(project.id) + '">' + esc(project.title) + '</a></h2>' +
+        '<ol>' + project.stages.slice(0, 3).map(function (stage) {
+          return '<li><a href="' + projectHref(project.id, stage.id) + '"><span>' + String(stage.number).padStart(2, '0') + '</span>' + esc(stage.title) + '</a></li>';
+        }).join('') + '</ol>' +
+        '<a href="' + projectHref(project.id) + '">View the full project →</a>';
+    }
 
     var roleSelect = document.getElementById('pjRole');
     var roleNote = document.getElementById('pjRoleNote');
@@ -399,28 +425,41 @@
     var current = readStore(SOURCE_KEY, 'all');
     if (!sources.some(function (s) { return s[0] === current; })) current = 'all';
 
-    function draw() {
+    function drawFilters() {
       filter.innerHTML = sources.map(function (s) {
         return '<button type="button" class="pj-chip' + (s[0] === current ? ' is-active' : '') + '" data-source="' + s[0] + '" aria-pressed="' + (s[0] === current) + '">' + s[1] + '</button>';
       }).join('');
       var picked = roles.filter(function (r) { return r.id === role; })[0];
-      var include = function (item) {
-        if (picked && picked.projects.indexOf(item.id) === -1) return false;
-        return current === 'all' || item.source === current;
-      };
       var first = DATA.projects.filter(function (p) { return !picked || picked.projects.indexOf(p.id) !== -1; })[0];
-      if (first && start) start.href = projectHref(first.id);
+      showPreview(first);
+      showPlanned.disabled = !!picked;
+      showPlanned.title = picked ? 'Planned projects are not part of a role route yet' : '';
       if (roleNote) {
         roleNote.hidden = !picked;
         roleNote.innerHTML = picked
           ? 'These projects give proof for <strong>' + esc(picked.title) + '</strong>. Start with the lowest level and finish one project before you start the next. <a href="learning-paths.html#career-route-' + esc(picked.id) + '">See the lessons for this route</a>.'
           : '';
       }
+    }
+
+    function draw() {
+      var picked = roles.find(function (r) { return r.id === role; });
+      var query = search ? (search.value || '').trim().toLowerCase() : '';
+      var progress = readStore(PROGRESS_KEY, {}) || {};
+      var matches = 0;
+      function include(item) {
+        if (picked && picked.projects.indexOf(item.id) === -1) return false;
+        if (current !== 'all' && item.source !== current) return false;
+        return !query || [item.title, item.id, item.tagline, item.summary, (item.languages || []).join(' ')].join(' ').toLowerCase().includes(query);
+      }
       ladder.innerHTML = DATA.levels.map(function (level) {
         var ready = DATA.projects.filter(function (p) { return p.level === level.level && include(p); });
         var planned = showPlanned.checked && !picked ? DATA.planned.filter(function (p) { return p.level === level.level && include(p); }) : [];
-        var cards = ready.map(projectCard).join('') + planned.map(plannedCard).join('');
-        if (!cards && picked) return '';
+        var cards = ready.map(function (project) {
+          return projectCard(project, progress[project.id] || {});
+        }).join('') + planned.map(plannedCard).join('');
+        matches += ready.length + planned.length;
+        if (!cards && (picked || query)) return '';
         if (!cards) {
           cards = current === 'community'
             ? '<div class="pj-empty">No community projects at this level yet. <a href="#submit">Be the first.</a></div>'
@@ -430,7 +469,10 @@
           '<header class="pj-level-head"><div class="pj-level-n">' + level.level + '</div><div><h3>' + esc(level.name) + '</h3><p>' + esc(level.summary) + '</p></div></header>' +
           '<div class="pj-level-cards">' + cards + '</div></section>';
       }).join('');
-      if (picked && !ladder.innerHTML) {
+      if (count) count.textContent = countLabel(matches, 'project', 'projects');
+      if (query && !matches) {
+        ladder.innerHTML = '<div class="pj-empty">No matches. Try a shorter term or change the filters.</div>';
+      } else if (picked && !ladder.innerHTML) {
         ladder.innerHTML = '<div class="pj-empty">No ' + esc(current) + ' projects for this role yet. Choose All to see its projects.</div>';
       }
     }
@@ -440,8 +482,14 @@
       if (!button) return;
       current = button.getAttribute('data-source');
       writeStore(SOURCE_KEY, current);
+      Array.prototype.forEach.call(filter.querySelectorAll('[data-source]'), function (item) {
+        var selected = item === button;
+        item.classList.toggle('is-active', selected);
+        item.setAttribute('aria-pressed', String(selected));
+      });
       draw();
     });
+    if (search) search.addEventListener('input', draw);
     showPlanned.addEventListener('change', draw);
     if (roleSelect) {
       roleSelect.addEventListener('change', function () {
@@ -450,20 +498,27 @@
         if (role) url.searchParams.set('role', role);
         else url.searchParams.delete('role');
         window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        drawFilters();
         draw();
       });
     }
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) draw();
+    });
+    drawFilters();
     draw();
   }
 
   function loadFigures(project) {
     var scripts = project.figureScripts || [];
+    var versions = project.figureVersions || {};
     if (!scripts.length && project.figures) scripts = ['figures/projects/' + encodeURIComponent(project.id) + '.js'];
     return scripts.reduce(function (previous, source) {
       return previous.then(function () {
         return new Promise(function (resolve, reject) {
           var script = document.createElement('script');
-          script.src = source + (scriptVersion ? (source.indexOf('?') === -1 ? '?' : '&') + 'v=' + encodeURIComponent(scriptVersion) : '');
+          var version = versions[source] || scriptVersion;
+          script.src = source + (version ? (source.indexOf('?') === -1 ? '?' : '&') + 'v=' + encodeURIComponent(version) : '');
           script.onload = resolve;
           script.onerror = reject;
           document.head.appendChild(script);
@@ -474,21 +529,30 @@
 
   async function renderProject() {
     var params = new URLSearchParams(window.location.search);
-    var id = params.get('id') || '';
+    var pageId = (/^\/projects\/([a-z0-9][a-z0-9-]*)\/?$/.exec(window.location.pathname || '') || [])[1] || '';
+    var id = pageId || params.get('id') || '';
     var project = DATA.projects.filter(function (p) { return p.id === id; })[0];
     var hero = document.getElementById('pjProjectHero');
+    if (pageId && params.has('id')) {
+      params.delete('id');
+      var query = params.toString();
+      history.replaceState(history.state, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+    }
     if (!project) {
       hero.innerHTML = '<div class="pj-eyebrow">PROJECT NOT FOUND</div><h1>Pick a project from the ladder.</h1><p><a class="pj-action" href="projects.html">All projects</a></p>';
       return;
     }
     try { await loadFigures(project); } catch (_) { console.warn('Project figures could not load'); }
-    document.title = project.title + ' - Projects - AI Engineering from Scratch';
+    if (!pageId) document.title = project.title + ' - Projects - AI Engineering from Scratch';
     document.getElementById('pjCrumb').textContent = project.title;
     var level = levelInfo(project.level);
 
-    var prereqs = (project.prerequisites || []).map(function (p) {
-      return '<li><a href="lesson.html?path=' + esc(p.path) + '">' + esc(p.title) + '</a></li>';
-    }).join('');
+    var lessons = project.lessons || (project.prerequisites || []).filter(function (p) { return p && typeof p === 'object' && p.path; });
+    var prereqs = lessons.map(function (p) {
+      return '<li><a href="' + esc(lessonHref(p.path)) + '">' + esc(p.title) + '</a></li>';
+    }).concat((project.prerequisites || []).filter(function (p) { return typeof p === 'string' && p.trim(); }).map(function (p) {
+      return '<li>' + esc(p) + '</li>';
+    })).join('');
     var why = project.languageWhy || {};
     (project.languageReasons || []).forEach(function (item) { why[item.language] = item.why; });
     var whyHtml = Object.keys(why).map(function (lang) {
@@ -534,6 +598,7 @@
     if (certificateHost && window.AIFSProjectCertificates) window.AIFSProjectCertificates.mount(certificateHost, project);
 
     var requested = params.get('stage');
+    var shownStage = requested;
     var stageIndex = Math.max(0, project.stages.findIndex(function (s) { return s.id === requested; }));
     if (!requested) {
       var progress = progressFor(project.id);
@@ -549,7 +614,10 @@
         '<div class="pj-progress-head"><span>Your progress</span><strong>' + done + ' / ' + project.stages.length + '</strong></div>' +
         '<div class="pj-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
         '<p class="pj-small">Self-reported progress, saved in this browser. Import grader evidence below for a certificate.</p>';
-      document.getElementById('pjStageList').innerHTML = project.stages.map(function (stage, index) {
+      var list = document.getElementById('pjStageList');
+      var active = document.activeElement;
+      var focusedIndex = active && list.contains && list.contains(active) ? active.getAttribute('data-stage-index') : null;
+      list.innerHTML = project.stages.map(function (stage, index) {
         var isDone = !!progress[stage.id];
         return '<li><a href="' + projectHref(project.id, stage.id) + '" data-stage-index="' + index + '" class="pj-stage-link' +
           (index === stageIndex ? ' is-current' : '') + (isDone ? ' is-done' : '') + '"' + (index === stageIndex ? ' aria-current="step"' : '') + '>' +
@@ -557,6 +625,18 @@
           '<span class="pj-stage-text"><span class="pj-stage-title">' + esc(stage.title) + '</span>' +
           '<span class="pj-stage-sub">' + esc(stage.difficulty || '') + (stage.hours ? ' · ~' + stage.hours + 'h' : '') + (stageLanguages(stage).length ? ' · ' + esc(stageLanguages(stage).join(' + ')) : '') + '</span></span></a></li>';
       }).join('');
+      if (focusedIndex === null) return;
+      var link = list.querySelector('[data-stage-index="' + focusedIndex + '"]');
+      if (link) link.focus({ preventScroll: true });
+    }
+
+    function paintToggle() {
+      var toggle = document.getElementById('pjToggleDone');
+      if (!toggle) return;
+      var isDone = !!progressFor(project.id)[project.stages[stageIndex].id];
+      toggle.setAttribute('data-done', String(isDone));
+      toggle.classList.toggle('secondary', isDone);
+      toggle.textContent = isDone ? 'Mark as not done' : 'Mark stage complete';
     }
 
     var requestVersion = 0;
@@ -583,7 +663,7 @@
         '<div class="pj-doc" id="pjDoc"><p class="pj-loading">Loading the lesson…</p></div>' +
         (stage.demo ? '<details class="pj-context pj-stage-recording"><summary>Watch the stage ' + stage.number + ' recording</summary>' + demoFigure(stage.demo, project.contentBase || project.path) + '</details>' : '') +
         '<footer class="pj-stage-foot">' +
-          '<button type="button" class="pj-action' + (isDone ? ' secondary' : '') + '" id="pjToggleDone">' + (isDone ? 'Mark as not done' : 'Mark stage complete') + '</button>' +
+          '<button type="button" class="pj-action' + (isDone ? ' secondary' : '') + '" id="pjToggleDone" data-done="' + isDone + '">' + (isDone ? 'Mark as not done' : 'Mark stage complete') + '</button>' +
           '<div class="pj-stage-nav">' +
             (prev ? '<a class="pj-action secondary" href="' + projectHref(project.id, prev.id) + '" data-stage-index="' + (stageIndex - 1) + '">← ' + esc(prev.title) + '</a>' : '') +
             (next ? '<a class="pj-action secondary" href="' + projectHref(project.id, next.id) + '" data-stage-index="' + (stageIndex + 1) + '">' + esc(next.title) + ' →</a>' : '') +
@@ -591,10 +671,11 @@
           '<a class="pj-source-link" href="' + esc(repoFileUrl(stage.doc)) + '" target="_blank" rel="noopener">View this lesson on GitHub</a>' +
         '</footer>';
 
-      document.getElementById('pjToggleDone').addEventListener('click', function () {
-        setStageDone(project.id, stage.id, !progressFor(project.id)[stage.id]);
+      var toggle = document.getElementById('pjToggleDone');
+      toggle.addEventListener('click', function () {
+        setStageDone(project.id, stage.id, toggle.getAttribute('data-done') !== 'true');
         drawRail();
-        drawStage();
+        paintToggle();
       });
 
       fetch(stage.contentUrl || contentUrl(stage.doc)).then(function (res) {
@@ -614,7 +695,10 @@
 
     function go(index, push) {
       stageIndex = index;
-      if (push) history.pushState({ stage: index }, '', projectHref(project.id, project.stages[index].id));
+      if (push) {
+        shownStage = project.stages[index].id;
+        history.pushState({ stage: index }, '', projectHref(project.id, shownStage));
+      }
       drawRail();
       drawStage();
       var title = document.getElementById('pjStageTitle');
@@ -629,8 +713,15 @@
     });
     window.addEventListener('popstate', function () {
       var s = new URLSearchParams(window.location.search).get('stage');
+      if (s === shownStage) return;
+      shownStage = s;
       var idx = project.stages.findIndex(function (st) { return st.id === s; });
       go(idx === -1 ? 0 : idx, false);
+    });
+    window.addEventListener('storage', function (event) {
+      if (event.key && event.key !== PROGRESS_KEY) return;
+      drawRail();
+      paintToggle();
     });
 
     go(stageIndex, false);

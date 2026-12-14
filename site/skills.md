@@ -1,6 +1,8 @@
 # Skills · AI Engineering from Scratch
 
-Canonical page: https://aiengineeringfromscratch.com/skills.html
+> For AI agents: the index of this site is [/llms.txt](https://aiengineeringfromscratch.com/llms.txt). Each page listed there is also served as Markdown: append .md to its URL, or send Accept: text/markdown. Search the course at https://aiengineeringfromscratch.com/.well-known/search?q=<question>.
+
+Canonical page: https://aiengineeringfromscratch.com/skills
 
 Install every skill: `npx skills add rohitg00/ai-engineering-from-scratch`. One skill: add `--skill <name>`. Works with Claude, Cursor, Codex, OpenClaw, Hermes, or any agent that reads SKILL.md.
 
@@ -47,6 +49,15 @@ Teaches your next lesson section by section in the terminal, asks questions, and
 - Writes: LEARNING.md
 - Install: `npx skills add rohitg00/ai-engineering-from-scratch --skill learn`
 - Source: https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/skills/learn/SKILL.md
+
+### lesson-screen (v1.0.0)
+
+Opens a screen in your browser next to the terminal. It shows the lesson figure for each step and traces the code with real values. It also builds a figure for your lesson while you learn, from a blueprint to a 3D model. After the quiz, it writes a practice page with a timed drill and spaced review. Without a local browser, it gives you the lesson page instead.
+
+- Say: "open the lesson screen", "build a figure for this lesson"
+- Writes: A .lesson-screen folder with each screen it showed
+- Install: `npx skills add rohitg00/ai-engineering-from-scratch --skill lesson-screen`
+- Source: https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/skills/lesson-screen/SKILL.md
 
 ### check-understanding (v1.0.0)
 
@@ -119,7 +130,38 @@ Tutor for the Model Context Protocol Associate exam: lessons, practical labs, an
 - Install: `npx skills add rohitg00/ai-engineering-from-scratch --skill mcpa-certification`
 - Source: https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/skills/mcpa-certification/SKILL.md
 
-## 05 Make figures and manuals
+### google-certification (v1.1.0)
+
+Choose a Google Cloud credential, find official sources, and study a published route one lesson at a time.
+
+- Say: "prepare for a Google Cloud certification", "choose a Google Cloud certification"
+- Writes: GOOGLE-CERTIFICATION.md
+- Install: `npx skills add rohitg00/ai-engineering-from-scratch --skill google-certification`
+- Source: https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/skills/google-certification/SKILL.md
+
+### aws-certification (v1.0.0)
+
+Choose an AWS exam edition and study the offline AWS foundations one lesson at a time.
+
+- Say: "prepare for an AWS certification", "start the AWS foundations"
+- Writes: AWS-CERTIFICATION.md
+- Install: `npx skills add rohitg00/ai-engineering-from-scratch --skill aws-certification`
+- Source: https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/skills/aws-certification/SKILL.md
+
+## 05 Interview practice
+
+Use this to practise for an AI engineering interview, one question or one incident at a time.
+
+### interview-prep (v1.0.0)
+
+Asks one interview question or one incident scenario and waits for your answer. Then it grades the answer against the interview bank, asks follow-ups one at a time, and sends each gap to the lesson or manual section that teaches it.
+
+- Say: "mock interview", "run an incident scenario"
+- Writes: INTERVIEW-LEARNING.md
+- Install: `npx skills add rohitg00/ai-engineering-from-scratch --skill interview-prep`
+- Source: https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/skills/interview-prep/SKILL.md
+
+## 06 Make figures and manuals
 
 Use these to make figures and manuals that match this site.
 
@@ -159,7 +201,7 @@ An interactive isometric machine that shows a process step by step. A tested sta
 - Install: `npx skills add rohitg00/ai-engineering-from-scratch --skill isometric-explainer`
 - Source: https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/skills/isometric-explainer/SKILL.md
 
-### write-manual (v1.0.0)
+### write-manual (v1.1.0)
 
 A long manual about one tool at one pinned version, with sources, a table of contents, offline captures of every listing, figures, and an audit.
 
@@ -168,6 +210,6 @@ A long manual about one tool at one pinned version, with sources, a table of con
 - Install: `npx skills add rohitg00/ai-engineering-from-scratch --skill write-manual`
 - Source: https://github.com/rohitg00/ai-engineering-from-scratch/blob/main/skills/write-manual/SKILL.md
 
-## 06 Lesson artifacts
+## 07 Lesson artifacts
 
 409 skills and 100 prompts live under `phases/**/outputs/`. Install with `python3 scripts/install_skills.py <target> --phase <n>` or `--tag <tag>`.

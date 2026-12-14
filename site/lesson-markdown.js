@@ -16,7 +16,8 @@
     return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  function parseMd(md) {
+  function parseMd(md, options) {
+    var renderCode = options && options.renderCode || renderCodeBlock;
     var lines = md.split(/\r?\n/);
     var out = '';
     var inCodeBlock = false;
@@ -30,12 +31,22 @@
     var listStart = 1;
     var firstBlockquoteDone = false;
     var firstParaAfterMottoDone = false;
+    var inIntro = true;
     var inBlockquote = false;
     var blockquoteLines = [];
     var mermaidBlocks = 0;
     var inLabChallenge = false;
     var inMathBlock = false;
     var mathLines = [];
+    var usedHeadingIds = Object.create(null);
+
+    function uniqueHeadingId(base) {
+      if (!usedHeadingIds[base]) { usedHeadingIds[base] = 1; return base; }
+      var n = 2;
+      while (usedHeadingIds[base + '-' + n]) n++;
+      usedHeadingIds[base + '-' + n] = 1;
+      return base + '-' + n;
+    }
 
     function flushLabChallenge() {
       if (!inLabChallenge) return '';
@@ -127,7 +138,7 @@
             out += '</div>';
             out += '</div>';
           } else {
-            out += renderCodeBlock(raw, codeLang);
+            out += renderCode(raw, codeLang);
           }
           codeLines = [];
           codeLang = '';
@@ -197,13 +208,14 @@
       if (h1) {
         out += flushList();
         out += flushLabChallenge();
-        var slug = slugify(h1[1]);
+        var slug = uniqueHeadingId(slugify(h1[1]));
         out += '<h1 id="' + slug + '">' + inlineFormat(h1[1]) + '</h1>';
         continue;
       }
 
       var h2 = line.match(/^## (.+)/);
       if (h2) {
+        inIntro = false;
         out += flushList();
         var slug2 = slugify(h2[1]);
         var sectionClass = '';
@@ -224,7 +236,7 @@
               break;
             }
           }
-          out += '<div class="learning-objectives"><div class="learning-objectives-title">&#127919; Learning Objectives</div><ul>';
+          out += '<div class="learning-objectives"><div class="learning-objectives-title"><span aria-hidden="true" data-markdown-ignore>&#127919;</span> Learning Objectives</div><ul>';
           for (var oi = 0; oi < objItems.length; oi++) {
             out += '<li>' + inlineFormat(objItems[oi]) + '</li>';
           }
@@ -236,11 +248,11 @@
           out += flushLabChallenge();
           inLabChallenge = true;
           out += '<div class="lab-challenge">';
-          out += '<h2 id="' + slug2 + '">&#128171; Lab Challenge</h2>';
+          out += '<h2 id="' + uniqueHeadingId(slug2) + '">&#128171; Lab Challenge</h2>';
           continue;
         }
         out += flushLabChallenge();
-        out += '<h2 id="' + slug2 + '" class="' + sectionClass + '">' + inlineFormat(h2[1]) + '</h2>';
+        out += '<h2 id="' + uniqueHeadingId(slug2) + '" class="' + sectionClass + '">' + inlineFormat(h2[1]) + '</h2>';
         continue;
       }
 
@@ -248,7 +260,15 @@
       if (h3) {
         out += flushList();
         var slug3 = slugify(h3[1]);
-        out += '<h3 id="' + slug3 + '">' + inlineFormat(h3[1]) + '</h3>';
+        out += '<h3 id="' + uniqueHeadingId(slug3) + '">' + inlineFormat(h3[1]) + '</h3>';
+        continue;
+      }
+
+      var h4 = line.match(/^#### (.+)/);
+      if (h4) {
+        out += flushList();
+        var slug4 = slugify(h4[1]);
+        out += '<h4 id="' + uniqueHeadingId(slug4) + '">' + inlineFormat(h4[1]) + '</h4>';
         continue;
       }
 
@@ -293,21 +313,17 @@
         continue;
       }
 
-      var paraClass = '';
-      if (firstBlockquoteDone && !firstParaAfterMottoDone) {
-        var isMetaLine = line.match(/^\*\*[^*]+\*\*\s*:/);
-        if (!isMetaLine) {
-          paraClass = ' class="drop-cap"';
-          firstParaAfterMottoDone = true;
-        }
-      }
-
-      var metaMatch = line.match(/^\*\*([^*]+)\*\*:\s*(.+)/);
-      if (metaMatch && !firstParaAfterMottoDone) {
+      var metaMatch = line.match(/^\*\*([^*]+?)(?:\*\*\s*:|:\*\*)\s*(.+)/);
+      if (inIntro && metaMatch && !firstParaAfterMottoDone) {
         out += '<div class="lesson-meta-tag"><strong>' + escapeHtml(metaMatch[1]) + ':</strong> ' + inlineFormat(metaMatch[2]) + '</div>';
         continue;
       }
 
+      var paraClass = '';
+      if (firstBlockquoteDone && !firstParaAfterMottoDone) {
+        paraClass = ' class="drop-cap"';
+        firstParaAfterMottoDone = true;
+      }
       out += '<p' + paraClass + '>' + inlineFormat(line) + '</p>';
     }
 
@@ -559,10 +575,128 @@
     return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   }
 
-  function renderCodeBlock(code, lang) {
-    var highlighted = highlightSyntax(escapeHtml(code), lang);
-    var langLabel = lang ? '<span class="code-lang">' + escapeHtml(lang) + '</span>' : '';
-    return '<pre>' + langLabel + '<button class="code-copy" data-code="' + escapeAttr(code) + '">Copy</button><code>' + highlighted + '</code></pre>';
+  var TERMINAL_LANGS = { console: 1, shellsession: 1, 'shell-session': 1, terminal: 1 };
+  var OUTPUT_LANGS = { text: 1, txt: 1, plaintext: 1, plain: 1, output: 1, log: 1, ansi: 1 };
+  var PROMPT = /^(\s*(?:\([\w.-]+\) ?)?(?:\$|%|>>>)(?: |$))/;
+  var ANSI = /\u001b\[[0-9;]*m/g;
+
+  function codeKind(lang) {
+    lang = String(lang || '').toLowerCase();
+    if (TERMINAL_LANGS[lang]) return 'terminal';
+    if (OUTPUT_LANGS[lang]) return 'output';
+    return 'code';
+  }
+
+  function splitSession(code) {
+    var parts = [];
+    var more = false;
+    var repl = false;
+    String(code).split('\n').forEach(function (line) {
+      if (more) {
+        parts.push({ cmd: true, prompt: '', text: line, lang: 'bash' });
+        more = /\\$/.test(line);
+        return;
+      }
+      if (repl && /^\.\.\.( |$)/.test(line)) {
+        parts.push({ cmd: true, prompt: line.slice(0, 4), text: line.slice(4), lang: 'python' });
+        return;
+      }
+      var match = PROMPT.exec(line);
+      if (match) {
+        var text = line.slice(match[1].length);
+        repl = match[1].indexOf('>>>') >= 0;
+        more = /\\$/.test(text);
+        parts.push({ cmd: true, prompt: match[1], text: text, lang: repl ? 'python' : 'bash' });
+        return;
+      }
+      repl = false;
+      parts.push({ cmd: false, text: line });
+    });
+    return parts;
+  }
+
+  function codeLabel(kind, lang) {
+    if (kind === 'terminal') return 'terminal';
+    if (kind === 'output') return lang === 'ansi' ? 'log' : 'output';
+    return lang || 'code';
+  }
+
+  function codeBlockHtml(block) {
+    var head = '<div class="cb-head"><span class="cb-label">' + escapeHtml(block.label) + '</span>' + (block.extra || '') +
+      (block.copy ? '<button type="button" class="cb-copy">Copy</button>' : '') + '</div>';
+    return '<div class="cb" data-kind="' + block.kind + '"' + (block.lang ? ' data-lang="' + escapeAttr(block.lang) + '"' : '') + '>' +
+      head + '<pre><code>' + block.body + '</code></pre></div>';
+  }
+
+  var regexHighlighter = {
+    block: function (code, lang) { return highlightSyntax(escapeHtml(code), lang); },
+    lines: function (lines, lang) { return lines.map(function (line) { return highlightSyntax(escapeHtml(line), lang); }); },
+    ansi: function (code) { return escapeHtml(code.replace(ANSI, '')); }
+  };
+
+  function renderCodeWith(highlighter, code, lang, options) {
+    options = options || {};
+    lang = String(lang || '').toLowerCase();
+    code = String(code == null ? '' : code);
+    var kind = codeKind(lang);
+    var body;
+    var copy = kind === 'code';
+    if (kind === 'terminal') {
+      var parts = splitSession(code);
+      var lit = {};
+      ['bash', 'python'].forEach(function (name) {
+        var group = parts.filter(function (part) { return part.cmd && part.lang === name; });
+        var html = group.length ? highlighter.lines(group.map(function (part) { return part.text; }), name) : [];
+        group.forEach(function (part, index) { lit[parts.indexOf(part)] = html[index]; });
+      });
+      copy = parts.some(function (part) { return part.cmd; });
+      body = parts.map(function (part, index) {
+        if (!part.cmd) return part.text ? '<span class="cb-o">' + escapeHtml(part.text) + '</span>' : '';
+        return (part.prompt ? '<span class="cb-p">' + escapeHtml(part.prompt) + '</span>' : '') + '<span class="cb-ln">' + lit[index] + '</span>';
+      }).join('\n');
+    } else if (lang === 'ansi') {
+      body = highlighter.ansi(code);
+    } else if (kind === 'output') {
+      body = escapeHtml(code);
+    } else {
+      body = highlighter.block(code, lang);
+    }
+    return codeBlockHtml({
+      kind: kind,
+      lang: lang,
+      label: options.label || codeLabel(kind, lang),
+      extra: options.extra,
+      copy: options.copy === false ? false : copy,
+      body: body
+    });
+  }
+
+  function renderCodeBlock(code, lang, options) {
+    return renderCodeWith(regexHighlighter, code, lang, options);
+  }
+
+  function codeKey(code, lang) {
+    var text = String(lang || '').toLowerCase() + '\n' + String(code == null ? '' : code);
+    var h1 = 0xdeadbeef;
+    var h2 = 0x41c6ce57;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36) + '-' + text.length.toString(36);
+  }
+
+  function prerenderedCode(blocks) {
+    if (!blocks || typeof blocks !== 'object') return renderCodeBlock;
+    return function (code, lang) {
+      var key = codeKey(code, lang);
+      return Object.prototype.hasOwnProperty.call(blocks, key) && typeof blocks[key] === 'string'
+        ? blocks[key]
+        : renderCodeBlock(code, lang);
+    };
   }
 
   function highlightSyntax(code, lang) {
@@ -605,14 +739,93 @@
     return code;
   }
 
+  var QUIZ_ANCHORS = {
+    pre: ['the-concept', 'concept', 'build-it', 'build'],
+    check: ['use-it', 'use', 'ship-it', 'ship'],
+    post: ['key-terms']
+  };
+
+  function headingIds(html) {
+    var ids = [];
+    var pattern = /<h2 id="([^"]*)"/g;
+    var match;
+    while ((match = pattern.exec(html)) !== null) ids.push(match[1]);
+    return ids;
+  }
+
+  function anchorIndex(ids, keys) {
+    for (var k = 0; k < keys.length; k++) {
+      for (var i = 0; i < ids.length; i++) {
+        if (ids[i] === keys[k] || ids[i].indexOf(keys[k] + '-') === 0) return i;
+      }
+    }
+    return -1;
+  }
+
+  function sectionIds(markdown) {
+    var ids = [];
+    var fence = false;
+    var lines = String(markdown || '').split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      if (/^\s*```/.test(lines[i])) { fence = !fence; continue; }
+      if (fence) continue;
+      var h2 = lines[i].match(/^## (.+)/);
+      if (h2) ids.push(slugify(h2[1]));
+    }
+    return ids;
+  }
+
+  function quizPlacement(ids, referenceIds) {
+    var n = ids.length;
+    var source = referenceIds && referenceIds.length ? referenceIds : ids;
+    var m = source.length;
+    var pre = anchorIndex(source, QUIZ_ANCHORS.pre);
+    var post = anchorIndex(source, QUIZ_ANCHORS.post);
+    var check = anchorIndex(source, QUIZ_ANCHORS.check);
+    var first = m && source[0].indexOf('learning-objectives') === 0 ? 1 : 0;
+    if (pre < 0) pre = m - first >= 2 ? first + 1 : first;
+    if (post < 0) post = m;
+    if (post < pre) post = pre;
+    if (check < 0 || check > post) {
+      check = post - 1 > pre ? post - 1 : post;
+    }
+    if (check < pre) check = pre;
+    function toPage(index) {
+      return index >= m ? n : Math.min(index, n);
+    }
+    return { pre: toPage(pre), check: toPage(check), post: toPage(post), count: n };
+  }
+
+  function quizPanelQuestions(data) {
+    var source = data && (data.questions || data);
+    if (!Array.isArray(source)) return null;
+    var shownInline = source.some(function (q) {
+      return q && q.question && Array.isArray(q.options) &&
+        typeof q.correct === 'number' && q.correct >= 0 && q.correct < q.options.length;
+    });
+    return shownInline ? [] : null;
+  }
+
   return {
     parseMd: parseMd,
+    headingIds: headingIds,
+    sectionIds: sectionIds,
+    quizPlacement: quizPlacement,
+    quizPanelQuestions: quizPanelQuestions,
     extractMath: extractMath,
     splitInlineMath: splitInlineMath,
     slugify: slugify,
     escapeAttr: escapeAttr,
     inlineFormat: inlineFormat,
     splitTableRow: splitTableRow,
-    highlightSyntax: highlightSyntax
+    highlightSyntax: highlightSyntax,
+    codeKind: codeKind,
+    splitSession: splitSession,
+    codeBlockHtml: codeBlockHtml,
+    renderCodeWith: renderCodeWith,
+    renderCodeBlock: renderCodeBlock,
+    codeKey: codeKey,
+    prerenderedCode: prerenderedCode,
+    escapeHtml: escapeHtml
   };
 }));

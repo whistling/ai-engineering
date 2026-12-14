@@ -8,7 +8,7 @@ The repo is a curriculum, not a SaaS app. The lessons are the product. Every rul
 
 ## Philosophy
 
-542 lessons. 20 phases. Every algorithm built from raw math before a single framework gets imported. You write backprop, the tokenizer, the attention mechanism, and the agent loop by hand in Python, TypeScript, Rust, or Julia. Then you run the same operation through the production library so the framework stops being a black box. The "Build It / Use It" split is the spine. Each lesson ships a reusable artifact you can plug into your daily workflow.
+542 lessons. 20 phases. Every algorithm built from raw math before a single framework gets imported. You write backprop, the tokenizer, the attention mechanism, and the agent loop by hand in Python, TypeScript, Rust, Julia, or Go. Then you run the same operation through the production library so the framework stops being a black box. The "Build It / Use It" split is the spine. Each lesson ships a reusable artifact you can plug into your daily workflow.
 
 ---
 
@@ -48,13 +48,14 @@ scripts/                      # automation
 
 ## Hard rules
 
-1. **One commit per lesson directory.** Never batch multiple lessons into one commit. A 10-lesson PR has 10 commits.
+1. **Size commits by judgment.** Commit count is a judgment call, not one commit per lesson. A small fix gets 1 to 2 commits. A large change gets a few logical commits, each one a step a reviewer can read on its own.
 2. **Conventional commit subjects** ≤72 chars: `feat(phase-NN/MM): <slug>`. Body explains why, not what.
 3. **Mermaid or SVG only** for diagrams. No ASCII / Unicode box-drawing.
-4. **Every fenced code block needs a language tag.** Use `text`, `json`, `python`, `typescript`, `rust`, `julia`, `bash`, `console`, `mermaid`, `yaml` as appropriate.
+4. **Every fenced code block needs a language tag.** Use `text`, `json`, `python`, `typescript`, `rust`, `julia`, `bash`, `console`, `mermaid`, `yaml` as appropriate. `bash` holds commands, `console` holds a session with `$ ` prompts (Copy takes the commands only), `text` holds output (no Copy), and `ansi` holds coloured logs. See [Code blocks](CONTRIBUTING.md#code-blocks).
 5. **Original implementations only.** Don't cite external curriculum repos in docs, code comments, or commit text. Cite RFCs, official specs, and academic papers when they are the canonical source.
 6. **Dependency allowlist** (see `Dependencies` below). Stdlib-first.
 7. **Never commit generated files**: `catalog.json` is gitignored, `site/data.js` is rebuilt by CI, `package-lock.json` is never tracked.
+8. **Answer every review bot thread.** CodeRabbit and Devin review each PR. Fix the finding or reply with the reason it does not apply, then resolve the thread.
 
 ---
 
@@ -110,13 +111,15 @@ The `**Languages:**` field must match the languages with a `main.*` file in `cod
 
 Exactly 6 questions: 1 pre + 3 check + 2 post. `correct` is zero-indexed. The site renderer only understands this shape — legacy `q/choices/answer` schemas crash silently.
 
-Keep the distractors comparable in length to the correct option. When the correct answer is the longest by a wide margin, a reader can guess it without knowing the material. `scripts/check_quiz_bias.py --check` gates this, and `scripts/debias_quizzes.py` spreads the correct option across positions.
+Keep the distractors comparable in length to the correct option, or a reader can guess the answer without knowing the material. `python3 scripts/check_quiz_bias.py --check` flags a question when its correct option is strictly the longest and beats the next-longest option by at least max(10 characters, 20%). Length is the visible text: code ticks and Markdown emphasis are stripped, whitespace is collapsed, and Unicode characters are counted. Ties never flag. A question whose options are all code, numbers, or formulas is exempt. Empty, duplicate, or out-of-range options fail the check.
+
+Questions that predate the gate are listed in `scripts/quiz_bias_baseline.json`, keyed by quiz path and a hash of the question text. A new or reworded question must pass. When you fix a listed question, the check fails until you run `python3 scripts/check_quiz_bias.py --update-baseline`, which only removes entries. To fix flagged questions in bulk, `python3 scripts/rebalance_quiz_lengths.py export --out-dir <dir>` writes them as JSONL per phase, and `python3 scripts/rebalance_quiz_lengths.py apply --phase <phase> <file>` validates the reviewed rewrite and writes it back. Shorten the correct option first, then give the distractors specific, wrong content of similar length. Change option text before you run `python3 scripts/debias_quizzes.py`, which spreads the correct option across positions and reshuffles any question whose options changed.
 
 ### Claude certification contract
 
 Certification lessons under `certifications/claude/lessons/` follow the same
-documentation, quiz, diagram, dependency, and one-commit-per-lesson rules as
-phase lessons. Every certification lesson needs a runnable main file and at
+documentation, quiz, diagram, dependency, and commit-size rules as phase
+lessons. Every certification lesson needs a runnable main file and at
 least five deterministic tests. Tracks reference stable lesson paths so one
 lesson can serve several credentials without duplication. Conceptual lessons
 still need practical work: use a scenario runner, policy scorer, artifact
@@ -197,9 +200,32 @@ website and is intentionally outside the book-generation pipeline.
 It remains English-only and is intentionally outside the machine-translation
 pipeline as well.
 
+For Google Cloud certification preparation, follow
+`skills/google-certification/SKILL.md`. Teach published tracks from their
+route manifests, and point learners to official sources for planned tracks.
+
+For AWS certification preparation, follow `skills/aws-certification/SKILL.md`.
+Use the offline shared core and published routes only; refer to official AWS
+guides for planned tracks.
+
+### Interview practice learner mode
+
+When a user asks for a mock interview, an interview question, an incident
+scenario, an interview loop for a role, or a review of interview gaps, read
+and follow `skills/interview-prep/SKILL.md` before asking anything. Claude
+Code also discovers the copy under `.claude/skills/`. The skill asks one item,
+waits for the learner's own answer, grades it against the bank, and routes
+each gap to the lessons and manual sections that the item names. It never
+shows any part of an answer before the learner answers. Its state lives in
+`INTERVIEW-LEARNING.md`, an append-only file that no other skill writes.
+
 ### Manual contract
 
-A manual under `manuals/<id>/` explains one subject at one pinned version, built from offline captures and ranked sources. Read `manuals/AUTHORING.md` before writing one. `node scripts/audit_manuals.js` must report `TOTAL 0`: it checks section shape, prose limits, figure legibility, listing provenance, verbatim quotes, and capture drift. Commit one section per commit as `feat(manual/<id>): <section slug>`. Manuals stay outside the book and translation pipelines; their PDFs are release assets, never committed.
+A manual under `manuals/<id>/` explains one subject at one pinned version, built from offline captures and ranked sources. Read `manuals/AUTHORING.md` before writing one. `node scripts/audit_manuals.js` must report `TOTAL 0`: it checks section shape, prose limits, figure legibility, listing provenance, verbatim quotes, and capture drift. Size commits by judgment, such as one section with its figures and captures as `feat(manual/<id>): <section slug>`. Manuals stay outside the book and translation pipelines; their PDFs are release assets, never committed.
+
+### Interview bank contract
+
+Questions and scenarios under `interviews/` follow `interviews/AUTHORING.md`. Every number of 10 or more, or with a decimal, in an answer must come from a lesson, a manual section or a capture file that the item names. Evidence listings are byte copies of repository files. No company names. `node scripts/interviews/validate.js` must pass, and `node scripts/interviews/validate.js --write` makes the generated READMEs again. The site shows each answer folded behind "Show answer", and `node site/build-interviews.js --check` fails when an answer shows outside a folded section. Never edit the generated READMEs by hand. `node --test site/test_skills_page.js` fails when a tutor skill holds a 24-character span from an answer section of the bank.
 
 ### code/
 
@@ -223,6 +249,9 @@ python3 scripts/audit_lessons.py
 python3 scripts/audit_certifications.py
 python3 scripts/check_readme_counts.py        # advisory — CI fixes on merge
 node --test site/test_manuals.js && node scripts/audit_manuals.js   # when manuals/ changes
+node site/build-cheatsheets.js --check && node site/build-cheatsheets.js --check-quality   # when cheatsheets/ or lessons change
+node site/build.js && node --test site/test_*.js   # when site/ changes; then git checkout -- site/data.js
+CHROME_PATH=<chrome> NODE_PATH=<dir with puppeteer-core>/node_modules node scripts/audit_lesson_figures.js   # when site/figures*.js or site/lesson-figures.js changes; must print TOTAL 0
 
 # For each lesson touched:
 cd phases/NN-phase/MM-lesson/code
@@ -316,7 +345,7 @@ mkdir -p phases/NN-phase-slug/MM-new-lesson/{docs,code/tests,outputs}
 
 # 8. Validate locally.
 
-# 9. Atomic commit:
+# 9. Commit (size commits by judgment):
 git add phases/NN-phase-slug/MM-new-lesson README.md ROADMAP.md
 git commit -m "feat(phase-NN/MM): add <slug>"
 git push -u origin <your-branch>
@@ -327,4 +356,4 @@ gh pr create --title "feat(phase-NN/MM): add <slug>" --body "<5-line summary>"
 
 ---
 
-Last reviewed: 2026-10-06.
+Last reviewed: 2026-10-23.

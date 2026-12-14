@@ -6,6 +6,8 @@ You stream a reply to a chat window, and the last word before your stop string a
 
 When you finish this section, you can choose between the native `/generate` endpoint and the OpenAI endpoints. You can read every timing field in a native response and explain why streamed text sometimes waits.
 
+**Measured on SGLang 0.5.22.** The logs and numbers in this section come from our runs on SGLang 0.5.22. The commands and the behaviour that the text describes are those of SGLang 1.0.0.
+
 ## Two APIs on one server
 
 **Native API:** SGLang's own endpoints, mainly `POST /generate`. It takes text or token ids and `sampling_params`, and it returns a `meta_info` object with SGLang's own data.
@@ -60,12 +62,12 @@ note: The output_ids list and the weight_versions list are cut.
 Every field answers a question you will ask in production:
 
 - `finish_reason` says why it stopped: `length` here, because the request asked for 12 tokens and got 12.
-- `queue_time` is 0.24 ms, so the request did not wait. Under load this number is the first one to grow.
+- `queue_time` is 0.24 ms, so the request did not wait. Under load, this number grows while requests wait in the queue.
 - `first_token_latency` is 889 ms and `e2e_latency` is 950 ms. The first token cost most of the time on a cold server.
 - `num_retractions` is 0. [Section 2.3](#s-admission-and-retraction) explains what a nonzero value costs.
 - `cached_tokens` is 2 of 5 prompt tokens, all on the device and none from host memory.
 
-Two cached tokens on the first request of our kit is a small mystery with a clean answer. Before it accepts traffic, the server warms up with the prompt "The capital city of France is" {{code}}. Our prompt was "The capital of France is". The first two tokens matched the warm-up in the radix tree. The cache does not care which user sent a prefix.
+Two cached tokens on the first request of our kit is a small mystery with a clean answer. Before it accepts traffic, the server warms up with the prompt `The capital city of France is` {{code}}. Our prompt was `The capital of France is`. The first two tokens matched the warm-up in the radix tree. The cache does not care which user sent a prefix.
 
 ## What the OpenAI response tells you
 
@@ -103,20 +105,22 @@ We asked for one planet in one word. The 4-bit 0.6B model answered "Ardens", whi
 
 The `cached_tokens` field is there only because our server runs with `--enable-cache-report`. Without the flag, SGLang omits the cache details from OpenAI usage, even though it computes them for every request {{code}}. The native `meta_info` reports `cached_tokens` either way.
 
-A note for Mac readers. On MLX at v0.5.22, decode is greedy unless you pass `--mlx-enable-sampling`, so `temperature`, grammar masks, and output logprobs have no effect there. The help text of `sglang serve` says so. Our kit uses temperature 0, so its outputs are the same either way. [Section 4.6](#s-deterministic-inference-and-logprobs) covers sampling and logprobs on GPUs.
+At 1.0.0 the OpenAI usage block also always has `completion_tokens_details`, with `reasoning_tokens` set to 0 when the model did not think. Version 0.5.22 left that field out, so our listing does not show it {{code}}.
+
+A note for Mac readers. On MLX at 1.0.0, decode is greedy unless you pass `--mlx-enable-sampling`, so `temperature`, grammar masks, and output logprobs have no effect there. The help text of `sglang serve` says so. Our kit uses temperature 0, so its outputs are the same either way. [Section 4.6](#s-deterministic-inference-and-logprobs) covers sampling and logprobs on GPUs.
 
 ## Where stop strings are checked
 
 **Stop condition:** a rule that ends a request. It can be a stop token, a stop string, a regex, the `max_new_tokens` limit, an abort, or the end of a grammar.
 
-SGLang checks stop conditions in the scheduler, after each step, in a fixed order {{code}}. A stop string is checked before the end-of-sequence token. The code comment gives the reason. Speculative decoding can accept more than one token in a step. A token-based check "would trim only the last token and leak the stop string." The detokenizer only trims the matched stop text from the output.
+SGLang checks stop conditions in the scheduler, after each step, in a fixed order {{code}}. A stop string is checked before the end-of-sequence token. The code comment gives the reason. Speculative decoding can accept more than one token in a step. A check by token would trim only the last token, and the rest of the stop string would leak into the output. The detokenizer only trims the matched stop text from the output.
 
 ```figure
 id: fig-2-5
 kind: sequence
 title: one streamed request with a stop string
 claim: The scheduler decides when a request stops, the detokenizer turns ids into text, and the output streamer holds back text that could start a stop string.
-caption: Read top to bottom. Blue lifelines are SGLang processes, the olive lifeline is the client, dotted indigo arrows are streamed chunks. Behaviour from schedule_batch.py, output_streamer.py, and detokenizer_manager.py at v0.5.22.
+caption: Read top to bottom. Blue lifelines are SGLang processes, the olive lifeline is the client, dotted indigo arrows are streamed chunks. Behaviour from schedule_batch.py, output_streamer.py, and detokenizer_manager.py at v1.0.0.
 ```
 
 ## Why streamed text waits
@@ -136,7 +140,7 @@ The incomplete-character rule has a cost when the tokens never complete a charac
 
 Use the native `/generate` endpoint when you debug, measure, or build your own client. Its `meta_info` tells you queue time, first token latency, cache hits, and retractions per request. The OpenAI format has no place for most of that.
 
-Use the OpenAI endpoints for applications that already speak that format. Start every server with `--enable-cache-report`, so those clients can see cache hits too. It costs nothing, and [part 3](#s-prefix-friendly-prompts) shows how much the number is worth.
+Use the OpenAI endpoints for applications that already speak that format. Start every server with `--enable-cache-report`, so those clients can see cache hits too. We did not measure a cost, and [part 3](#s-prefix-friendly-prompts) shows how much the number is worth.
 
 ```takeaways
 - Debug and measure with /generate and read its meta_info fields.
@@ -145,4 +149,4 @@ Use the OpenAI endpoints for applications that already speak that format. Start 
 - Judge the engine and the model separately when a small model answers wrong.
 ```
 
-Sources: python/sglang/srt/entrypoints/http_server.py (warm-up prompt, /generate), python/sglang/srt/entrypoints/openai/serving_chat.py (enable_cache_report), python/sglang/srt/managers/schedule_batch.py (update_finish_state, check_match_stop_str_prefix), python/sglang/srt/managers/scheduler_components/output_streamer.py, python/sglang/srt/managers/detokenizer_manager.py, python/sglang/srt/environ.py (SGLANG_FORCE_STREAM_INTERVAL), python/sglang/srt/arg_groups/fields/serving.py at v0.5.22; capture/out/generate.txt and capture/one_request.py; capture/out/serve-help.txt for --mlx-enable-sampling; issue https://github.com/sgl-project/sglang/issues/34740.
+Sources: python/sglang/srt/entrypoints/http_server.py (warm-up prompt, /generate), python/sglang/srt/entrypoints/openai/serving_chat.py (enable_cache_report), python/sglang/srt/managers/schedule_batch.py (update_finish_state, check_match_stop_str_prefix), python/sglang/srt/managers/scheduler_components/output_streamer.py, python/sglang/srt/managers/detokenizer_manager.py, python/sglang/srt/environ.py (SGLANG_FORCE_STREAM_INTERVAL), python/sglang/srt/arg_groups/fields/serving.py at v1.0.0; capture/out/generate.txt and capture/one_request.py; capture/out/serve-help.txt for --mlx-enable-sampling; issue https://github.com/sgl-project/sglang/issues/34740; capture files recorded on SGLang 0.5.22; where the text names 0.5.22 behaviour, the same files at v0.5.22; the SGLang v1.0.0 release notes.

@@ -1,9 +1,11 @@
 ---
 id: autonomous-agents
 title: Autonomous Agents and Permissions
+code: AA
 subtitle: Run an agent unattended with limits. Permission modes, budgets, kill switches, durable execution, approvals, rollback.
 hue: 330
 sources: phases/15-autonomous-systems/01-long-horizon-agents, phases/15-autonomous-systems/08-bounded-self-improvement, phases/15-autonomous-systems/10-claude-code-permission-modes, phases/15-autonomous-systems/12-durable-execution, phases/15-autonomous-systems/13-cost-governors, phases/15-autonomous-systems/14-kill-switches-canaries, phases/15-autonomous-systems/15-propose-then-commit, phases/15-autonomous-systems/16-checkpoints-rollback
+source_hash: 103b764609d13d4e
 ---
 
 ## Operator tasks
@@ -117,7 +119,7 @@ from: phases/15-autonomous-systems/13-cost-governors/code/main.py, phases/15-aut
 | `max_tokens_per_request` | 10_000 | Per-call completion cap |
 | `max_turns` | 200 | Loop iterations per session |
 | `max_budget_usd` | 50.0 | Session dollars, aborts on breach |
-| `velocity_usd_per_min` | 5.0 | Rolling spend rate cut-off |
+| `velocity_usd_per_min` | 0.03 | Rolling spend rate cut-off |
 | `velocity_window_min` | 10.0 | Window for the rate |
 | `monthly_cap_usd` | 500.0 | Catches slow leaks late |
 | `threshold` | 5 | Identical calls that open the breaker |

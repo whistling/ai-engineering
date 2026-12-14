@@ -69,6 +69,16 @@ test('a {n} key translates the same text with any count and keeps the count', ()
   assert.ok(KEYS.includes('Every lesson across all {n} phases. Search, filter, sort.'));
 });
 
+test('the gradient slider announces the current step and decimal loss in the selected language', () => {
+  const key = 'Step {n1} of {n2}, loss {n3}';
+  assert.ok(i18n.ATTRS.includes('aria-valuetext'));
+  assert.ok(KEYS.includes(key) && KEYS.includes('Gradient descent step'));
+  const dict = { [key]: 'Pérdida {n3}, paso {n1} de {n2}' };
+  assert.equal(i18n.translateText('Step 4 of 10, loss 1.803', dict), 'Pérdida 1.803, paso 4 de 10');
+  assert.equal(i18n.translateText('Step 0 of 10, loss 0.000', dict), 'Pérdida 0.000, paso 0 de 10');
+  assert.equal(i18n.translateText('Step 10 of 10, loss 0.004', {}), 'Step 10 of 10, loss 0.004');
+});
+
 test('translateText swaps only the trimmed core and keeps surrounding whitespace', () => {
   const dict = { Contents: '目录', 'On this page': '本页内容' };
   assert.equal(i18n.translateText('\n  Contents\n', dict), '\n  目录\n');
@@ -113,4 +123,32 @@ test('dictionaries come from the translations branch, English and unknown langua
   } finally {
     delete globalThis.fetch;
   }
+});
+
+test('a failed dictionary keeps the language the picker applied instead of forcing English', async () => {
+  const dirCalls = [];
+  const body = { nodeType: 1, nodeName: 'BODY', parentNode: null, matches: () => false, hasAttribute: () => false };
+  body.ownerDocument = { createTreeWalker: () => ({ nextNode: () => null }) };
+  globalThis.document = body.ownerDocument;
+  globalThis.document.body = body;
+  globalThis.AIFS_applyLangDir = (lang) => dirCalls.push(lang);
+  globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
+  try {
+    i18n.preload('ar', { Contents: 'المحتويات' });
+    i18n.setLanguage('ar');
+    assert.deepEqual(dirCalls, ['ar']);
+    i18n.setLanguage('qq');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(dirCalls, ['ar'], 'html lang and dir stay with the requested language');
+  } finally {
+    delete globalThis.document;
+    delete globalThis.AIFS_applyLangDir;
+    delete globalThis.fetch;
+  }
+});
+
+test('the picker marks the language the page applied, not a newer stored choice', () => {
+  const source = fs.readFileSync(path.join(SITE, 'lang-picker.js'), 'utf8');
+  assert.match(source, /if \(supported\(q\)\) return q;\s*if \(applied\) return applied;/);
+  assert.match(source, /applied = supported\(code\) \? code : 'en';/);
 });

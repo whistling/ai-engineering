@@ -2,8 +2,19 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { stampCards } = require('../lib/og-cards');
+const { nestedPages } = require('./clean-urls');
 
-const HUB_DIRS = ['hubs/glossary', 'hubs/phase'];
+const HUB_DIRS = ['hubs/glossary', 'hubs/phase', 'hubs/compare', 'hubs/how-to', 'hubs/index'];
+const CARD_DIRS = ['interviews'];
+
+function htmlFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return htmlFiles(full);
+    return entry.name.endsWith('.html') ? [full] : [];
+  }).sort();
+}
 
 function versionHtml(html, siteRoot, versions = new Map()) {
   function versionTag(tag, attribute) {
@@ -14,6 +25,9 @@ function versionHtml(html, siteRoot, versions = new Map()) {
       const [location, fragment = ''] = url.split('#', 2);
       const [pathname, query = ''] = location.split('?', 2);
       if (!/\.(?:js|css)$/i.test(pathname)) return match;
+      if (/^(?:\.?\/)?playground\/dist\//.test(pathname)) {
+        throw new Error(`${pathname} gets a new name on every build. Load it through playground-loader.js, which reads the name from playground-map.json.`);
+      }
       const filename = path.resolve(siteRoot, decodeURIComponent(pathname).replace(/^\//, ''));
       if (!filename.startsWith(path.resolve(siteRoot) + path.sep)) {
         throw new Error(`Asset is outside the site: ${pathname}`);
@@ -46,6 +60,10 @@ function versionSite(siteRoot = __dirname) {
     const source = fs.readFileSync(filename, 'utf8');
     return { filename, source, output: stampCards(versionHtml(source, siteRoot, versions), cards) };
   });
+  for (const filename of nestedPages(siteRoot)) {
+    const source = fs.readFileSync(filename, 'utf8');
+    outputs.push({ filename, source, output: stampCards(versionHtml(source, siteRoot, versions), cards) });
+  }
   for (const dir of HUB_DIRS) {
     const folder = path.join(siteRoot, dir);
     if (!fs.existsSync(folder)) continue;
@@ -54,6 +72,10 @@ function versionSite(siteRoot = __dirname) {
       const source = fs.readFileSync(filename, 'utf8');
       outputs.push({ filename, source, output: stampCards(source, cards) });
     }
+  }
+  for (const filename of CARD_DIRS.flatMap(dir => htmlFiles(path.join(siteRoot, dir)))) {
+    const source = fs.readFileSync(filename, 'utf8');
+    outputs.push({ filename, source, output: stampCards(source, cards) });
   }
   for (const { filename, source, output } of outputs) {
     if (source !== output) fs.writeFileSync(filename, output, 'utf8');
