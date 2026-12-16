@@ -3,7 +3,7 @@
 > مرحله 7 · درس 16 ریاضیات را ثابت کرد: قانون رد لاویاتان توزیع تایید کننده را دقیقا حفظ می کند. این درس دیدگاه تعلیمی-پرداخت تولید 2026 است. EAGLE-3 مدل مسود را از یک تخمین ارزان به یک شبکه کوچک ساخته شده به منظور آموزش در حالت پنهان خود از تایید کننده، سپس اضافه شده یک چرخه تست زمان آموزش که خط و خطوط توزیع آن است. نتیجه: سرعت 3x تا 6.5x از انت به انت، نرخ های پذیرفته شده در هر توکن بالاتر از 0.9 در چت، هیچ تعادل توزیع ای. هر دسته نتیجه گیری تولید در سال 2026 به طور پیش فرض ارسال می شود.
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), Rust
 **Prerequisites:** Phase 7 · 16 (speculative decoding math), Phase 10 · 12 (inference optimization)
 **Time:** ~75 minutes
 
@@ -68,8 +68,10 @@
 | Medusa | Extra LM heads on verifier | 0.65-0.75 | 2-3× | ~1B SFT tokens |
 | EAGLE-1 | 1-layer transformer on hidden states | 0.70-0.80 | 2.5-3× | ~60B tokens |
 | EAGLE-2 | EAGLE-1 + dynamic draft tree | 0.80-0.88 | 3-4× | ~60B tokens |
-| EAGLE-3 | Multi-layer feature fusion + TTT | 0.88-0.92 | 3.5-6.5× | ~60-200B tokens |
+| EAGLE-3 | Multi-layer feature fusion + TTT | 0.88-0.92 | 3.0-6.5× | ~60-200B tokens |
 | Lookahead | No draft (Jacobi iteration) | N/A | 1.3-1.6× | None |
+
+.`α`ستون نرخ پذیرش هر توکن در طول مسیر پذیرفته شده، در شاخص های مقایسه ای چت، با یک طرح آموزش داده شده بر اساس داده های چت مطابقت دارد. این باند بالایی است. مرحله 10 · 25 0.82 برای EAGLE-3 از یک تنظیم متفاوت را نقل می کند و مرحله 17 · 05 برنامه ریزی انتشار تولید با 0.6 تا 0.8 در چت عمومی است. اندازه گیری `α`قبل از اينکه انتخاب کني`N`. .
 
 در سال 2026 تولید: vLLM و SGLang به طور پیش فرض به EAGLE-3 در صورت وجود دارد، EAGLE-2 در غیر این صورت. TensorRT-LLM سریع ترین مسیر Medusa برای مدل های عمومی Meta و NVIDIA را دارد. llama.cpp برای پیاده سازی CPU draft vanilla را ارسال می کند.
 
