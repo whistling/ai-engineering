@@ -3,7 +3,7 @@
 > 基本的监管制度定义了2026年人工智能治理景观. 欧盟人工智能法 (生效于2024年8月1日) 自2025年2月2日起禁止实践和人工智能素养;自2025年8月2日起GPAI义务;全面适用性和2026年8月2日50条的透明度;已旧的GPAI和嵌入式高风险系统2027年8月2日;最高罚款为1500万欧元或全球营销额的3%. 国际公认证协会 (GPAI) 实践法典 (2025年7月10日):三章 透明度,版权,安全和安全 12项承诺;执行开始于2026年8月. 英国AISI ->人工智能安全研究所 (2025年2月):更名信号范围更窄. 美国AISI -> CAISI (2025年6月):NIST下AI标准和创新中心;转向支持增长的态度. 韩国人工智能框架法 (2026年12月通过,生效于2026年1月):第12条规定了MSIT下的AISI;授权外国人工智能公司的当地代表,风险评估,高影响和生成人工智能的安全措施.
 
 **Type:** Learn
-**Languages:** none
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 18 · 18 (frontier frameworks), Phase 18 · 27 (data governance)
 **Time:** ~75 minutes
 
@@ -57,7 +57,7 @@
 
 ### 美国CAISI (2025年6月)
 
-特朗普政府将NIST的AI安全研究所转化为AI标准和创新中心.根据VPVance的巴黎AI行动峰会的言论,转向"支持增长的AI政策".减少了对部署前评估的重视;重视了标准和创新支持.欧盟AI法案的监管立场的国内反权重.
+特朗普政府将NIST的AI安全研究所转化为AI标准和创新中心. 根据VPVance的巴黎人工智能行动峰会的言论, 减少对部署前评估的重视;重视标准和创新支持. 欧盟人工智能法规的国内反权力. 2026年,NIST再次将其改名为"超级智能创新和标准推进中心" (CAISSI).
 
 ### 韩国人工智能框架法
 
@@ -115,7 +115,7 @@ an-eu-act-timeline
 | GPAI | "general-purpose AI" | Large foundation models; systemic-risk subset has additional obligations |
 | Article 50 | "transparency obligations" | AI-generated content labelling; applies Aug 2026 |
 | UK AISI | "AI Security Institute" | Renamed Feb 2025; narrower frontier-security focus |
-| CAISI | "US center for AI standards" | Renamed Jun 2025 from AI Safety Institute; pro-growth posture |
+| CAISI | "US center for AI standards" | Renamed Jun 2025 from AI Safety Institute; pro-growth posture; renamed CAISSI in 2026 |
 | Korean AI Framework Act | "MSIT horizontal regulation" | First Asian comprehensive AI law; effective Jan 2026 |
 | Systemic-risk GPAI | "the 1e25 FLOP threshold" | Additional obligations tier; estimated 5-15 companies bound |
 
