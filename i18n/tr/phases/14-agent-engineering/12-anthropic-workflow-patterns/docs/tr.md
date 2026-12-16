@@ -3,7 +3,7 @@
 > Schluntz ve Zhang (Anthropic, Aralık 2024) iş akışlarını (önceden tanımlanmış yollar) ajanlardan (dinamik araç kullanımı) ayırt ediyorlar. Beş iş akışı örneği çoğu vakaları kapsar. Doğrudan API çağrılarıyla başlayın. Adımları tahmin edemeyeceğiniz zaman sadece ajanlar ekleyin.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 14 · 01 (Agent Loop)
 **Time:** ~60 minutes
 
@@ -22,10 +22,12 @@ Bir tek fonksiyon çağrısı isteyen sorunlar için takımlar çoklu ajan çer�
 
 ### İş akışları vs. ajanlar
 
+Bir iş akışı ile bir ajan arasındaki fark, genel yürütme yolunu kim kontrol eder: mühendis, model bir dal seçerse bile, bir iş akışı içinde tanımlar; bir ajanda, model onu yönlendirir.
+
 - **Workflow.**LLM ve araçlar önceden belirlenmiş kod yolları ile düzenlenir.
 - **Agent.**LLM'ler kendi araçlarını dinamik yönlendirir ve kendi adımlarını atarlar.
 
-Her ikisi de kendi yerlerine sahiptir. İş akışları daha ucuz, daha hızlı ve hataları düzeltmek daha kolaydır. Ajanlar açık sorunları açarken başarısızlık modlarını akıl yürütmeyi zorlaştırır.
+İş akışları daha ucuz, daha hızlı ve hataları düzeltmek daha kolaydır. Ajanlar açık sorunları açarken başarısızlık modlarını akıl yürütmeyi zorlaştırır.
 
 ### Gelişmiş LLM
 
@@ -77,6 +79,7 @@ workflow-chain
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 Her desen izini basar. Bir desen için toplam kod satırı ~10-15; bir çerçevenin maliyeti binlerce olarak ölçülür.
