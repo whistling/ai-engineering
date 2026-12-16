@@ -3,7 +3,7 @@
 > 现代服务引擎的吞吐量依赖于三个合并默认, 网页关注总是开放. 连续批量将新的请求注入解码代之间. 碎片的预填片长时间提示,所以解码代码永远不会饿死. 启动三种,一个H100 SXM5上的Llama 3.3 70B FP8在128次同时下推出2,200-2,400个/秒,大约比VLLM的默认高25%, 是所有三种技术的参考引擎在一个你可以图表的水平上,并结束在玩具连续批量`code/main.py`时间表像VLLM一样预填和解码.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy continuous batching scheduler)
+**Languages:** Python, TypeScript (stdlib, toy continuous batching scheduler)
 **Prerequisites:** Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)
 **Time:** ~75 minutes
 
@@ -11,7 +11,7 @@
 
 - 解释PagedAttention作为KV缓存分配器:区块,区块表,以及为什么在生产负载时碎片化保持在4%以下.
 - 在反复级别上进行连续批量图:完成的序列如何离开批量,而新的序列如何在没有排水的情况下加入.
-- 描述一个句子中的零碎预填,并命名它保护的延迟指标 (提示:这是TTFT尾声,而不是平均吞吐量).
+- 描述一个句子中的零件预填写,并命名它保护的延迟指标 (提示:这是同时解码的ITL尾巴,而不是平均吞吐量).
 - 在一次启用每个优化之前,请检查您的版本的vLLM功能组合与兼容性矩阵.
 
 ## 问题
@@ -28,9 +28,9 @@
 
 一个KV缓存是`num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`如果您预先预订每次请求的8192个插槽,但平均请求只使用1500个插座,您将浪费约82%的预订的HBM.经典批量支付了这个浪费.
 
-页面注意从OS虚拟内存借用这个想法.KV缓存不连续于每个序列.它分为固体尺寸的块 (默认16个代币).每个序列都有一个区块表,将其逻辑代币位置映射到物理区块ID.当一个序列越来越多,其分配的区块被添加了另一个区块.当它完成时,其区块返回池中.
+页面注意力从操作系统虚拟内存借用这个想法.KV缓存不连续于每个序列.它分为固体尺寸的块 (默认64代币在vLLM v0.34.0;16与ROCm `ROCM_ATTN`每个序列都有一个区块表,它将其逻辑代币位置映射到物理区块ID. 当一个序列超过分配的区块时,还会添加一个区块.当它完成时,它的区块返回池中.
 
-,它是唯一的分配器vLLM船只. 按是`--gpu-memory-utilization`(默认0.9),该文件告诉vLLM在加载重量和激活后,HBM应为KV块保留多少.
+,它是唯一的分配器vLLM船只. 按是`--gpu-memory-utilization`基维块在重量和激活后得到剩下的部分,所以0.5将整个实例限制在卡片的一半. 在vLLM v0.34.0中,默认情况下,可扩展的KV缓存 1.0 个, CUDA 和 ROCm 默认启动,并从测量自由内存中将缓存大小放大,并且在较旧的基于估计的规模下,为0.92 个. 放弃在正常可扩展缓存情况下. 限额的一个例外:`--kv-cache-memory-bytes`设置,vLLM将KV缓存大小到那么多字节,然后忽略`--gpu-memory-utilization`现在,我们可以将数量限制在0.5 左右.
 
 ### 在反复级别的连续批量
 
@@ -44,7 +44,7 @@
 
 批量尺寸从来没有被到固定数量.在不同位置的序列在输出中共享一个前进的融合.`V1 scheduler`关键不变:调节器每次解码反复运行一次,而不是每次请求.
 
-### 碎片预填保护TTFT尾
+### 碎片预填保护ITL尾部
 
 在Llama 3.3 70B上使用32k代币提示需要在一个H100上使用800ms的纯预填.在预填运行期间,在批量等待中,对每个其他序列进行代码解码.在服务循环中,一个长时间的提示的第一代币延迟 (TTFT) 成为数十个其他用户的代币间延迟 (ITL) 漏洞.
 
@@ -130,9 +130,9 @@ tensor-parallel
 | Chunked prefill | "prefill splitting" | Break long prefill into 512-token slices interleaved with decode |
 | TTFT | "first token time" | Prefill + queue + network; dominated by prefill at long prompts |
 | ITL | "inter-token latency" | Time between consecutive decode tokens; dominated by batch size |
-| Goodput | "throughput that meets SLO" | Tokens/sec where every request still hit TTFT and ITL targets |
+| Goodput | "throughput that meets SLO" | Requests/sec that still hit TTFT and ITL targets (Phase 17 · 08 reports it as the share of requests) |
 | V1 scheduler | "the new scheduler" | vLLM's 2026 scheduler; runs continuous batching with chunked prefill |
-| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM reserved for KV blocks after weights and activations |
+| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM one instance may use in total; KV blocks get what is left after weights and activations. Ignored when `--kv-cache-memory-bytes` is set |
 
 ## 进一步阅读
 
