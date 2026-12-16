@@ -3,7 +3,7 @@
 > Fase 7 · Lección 16 probó las matemáticas: la regla de rechazo Leviatán conserva exactamente la distribución del verificador. Esta lección es la visión de la pila de capacitación de la descifrado especulativo de producción de 2026. EAGLE-3 convirtió el modelo de proyecto de una aproximación barata en una red pequeña especialmente construida entrenada en los propios estados ocultos del verificador, luego agregó un bucle de prueba de tiempo de entrenamiento que alinea sus distribuciones de tren e inferencia. Resultado: 3x a 6.5x de velocidad de extremo a extremo, tasas aceptadas por token por encima de 0.9 en chat, sin compensación distributiva. Cada pila de inferencias de producción en 2026 lo envían por defecto.
 
 **Type:** Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), Rust
 **Prerequisites:** Phase 7 · 16 (speculative decoding math), Phase 10 · 12 (inference optimization)
 **Time:** ~75 minutes
 
@@ -68,8 +68,10 @@ Para la búsqueda de árboles EAGLE-2, el verificador ejecuta la atención con u
 | Medusa | Extra LM heads on verifier | 0.65-0.75 | 2-3× | ~1B SFT tokens |
 | EAGLE-1 | 1-layer transformer on hidden states | 0.70-0.80 | 2.5-3× | ~60B tokens |
 | EAGLE-2 | EAGLE-1 + dynamic draft tree | 0.80-0.88 | 3-4× | ~60B tokens |
-| EAGLE-3 | Multi-layer feature fusion + TTT | 0.88-0.92 | 3.5-6.5× | ~60-200B tokens |
+| EAGLE-3 | Multi-layer feature fusion + TTT | 0.88-0.92 | 3.0-6.5× | ~60-200B tokens |
 | Lookahead | No draft (Jacobi iteration) | N/A | 1.3-1.6× | None |
+
+El `α`La columna es la tasa de aceptación por token a lo largo de la ruta aceptada, en los puntos de referencia de chat, con un borrador entrenado en datos de chat correspondientes. Es la banda superior. La fase 10 · 25 cita 0,82 para EAGLE-3 de una configuración diferente, y la fase 17 · 05 planea lanzamientos de producción con 0,6 a 0,8 en el chat general. Medida `α`en su propio tráfico antes de elegir`N`¿ Qué ?
 
 En 2026 producción: vLLM y SGLang por defecto a EAGLE-3 cuando esté disponible, EAGLE-2 de lo contrario. TensorRT-LLM tiene la ruta Medusa más rápida para los modelos públicos de Meta y NVIDIA. llama.cpp envío el borrador de vainilla para las implementaciones de CPU.
 
