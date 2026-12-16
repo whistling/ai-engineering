@@ -3,7 +3,7 @@
 > Bir program, birbirine işaret eden bir dizi tablo. Yazdığınız bir okuyucu, bayt byte kontrol edebileceğiniz çıkış sağlar.
 
 **Type:** Build
-**Languages:** Python (stdlib), C (fixture only)
+**Languages:** Python (stdlib), TypeScript, C (fixture only)
 **Prerequisites:** Phase 0 · 01 (Dev Environment) with clang installed, Python 3.10 or later, hexadecimal arithmetic
 **Time:** ~120 minutes
 
@@ -275,6 +275,7 @@ Standart kütüphane okuyucuyu çalıştır:
 ```bash
 cd phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 Demo şöyle diyor:`ledger-x86_64-O1.o`ve başlığı, bölümleri, sembollerini, yer değiştirmeleri ve dosya ofset haritasını yazdırır.`ledger-arm64-O1.o`Program başlıkları ile biter.`tiny-x86_64`Beklenen çizgiler:
@@ -380,6 +381,30 @@ Gereksinimler:
 
 Başarılı olmak, ithalat listesi, segment haritası ve her fonksiyon aralığı, testler sırasında araç çalıştırılmadan kaydedilen araç çıkışı ile uyumlu anlamına gelir.
 
+## Sınıflandırılmış Laboratuvar
+
+Bu dersin ayarları hakkında beş soru.`code/lab_answers.json`. Sayıları sayılar olarak ya da  gibi altıbuçluk ipler olarak yaz .`"0x40"`, ve listeler JSON listeleri olarak.
+
+1. `t1`: e_shoff of ledger-x86_64-O1.o, as a number.
+2. `t2`: %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de %_de_de %_de_de_de_de_de_de_de_de_de_de_de___de_de____de_de_____de____________________________________________________________________________________________________________________________________________________________________________________
+3. `t3`: .text dosyasının büyüklükte-x86_64-O1.o'da, hex olarak değiştirilmesi.
+4. `t4`: büyüklükte yer değiştirme türü isimleri-x86_64-O0.o, bir liste olarak sıralanmıştır.
+5. `t5`: .rodata+0x14'deki beş int değerleri, bir liste olarak, büyüklük-x86_64-O1.o'da.
+
+Cevaplarınızı kontrol edin:
+
+```bash
+cd phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch
+python3 code/lab.py
+npx tsx code/lab.ts
+```
+
+Kontrolcü , her beklenen değerini `code/main.py`- Bu, yazılı.`PASS`- Evet .`FAIL`veya `TODO`Her görev ve puan için, ve sadece beşinin geçtiği zaman 0'dan çıkıyor. `python3 code/lab.py my-answers.json`Başka bir dosyayı kontrol ediyor.`code/tests/test_lab.py`kontrol eden kişinin doğru cevapları kabul ettiğini ve yanlışını reddettiğini kanıtlar.
+
+### Çıkıyor gör .
+
+- Evet .[Inside a Decompiler](https://aiengineeringfromscratch.com/inside-a-decompiler)Makine bu dersleri ilk iki istasyon olarak çalıştırır.`percent_change`, ve kabin açılır .`.text`Simgolu açıp simge masasında hangi gerçekleri taşıdığını gör.
+
 ## Ders Artifakti
 
 Bu ders bize çok yararlı .`outputs/skill-program-anatomy-elf-from-scratch.md`. Claude, Cursor, Codex, OpenClaw, Hermes veya SKILL.md okuyan herhangi bir ajanla kullanın. Bu beceri, kullanıcının oluşturduğu bir düzen raporu haline getirilen bir kompile edilen nesne veya yürütülebilirliği dönüştürür. Rapor, her yapının, sembolün ve yer değiştirmenin dosya aralığını, yakaladığı araç çıkışına karşı kontrol eder.
@@ -391,6 +416,7 @@ Demo ve Deterministik Suite'i çalıştır:
 ```bash
 cd phases/13-tools-and-protocols/32-program-anatomy-elf-from-scratch
 python3 code/main.py
+npx tsx code/main.ts
 python3 -m unittest discover -s code/tests -v
 ```
 
