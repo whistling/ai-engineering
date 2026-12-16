@@ -1,9 +1,9 @@
 # Spektrogramlar, Mel Skala ve Ses Özellikleri
 
-> Neural ağlar çiğ dalga biçimlerini iyi tüketmezler. Spektrogramları tüketirler. Mel spektrogramlarını daha iyi tüketirler. 2026'da her ASR, TTS ve ses sınıflandırıcısı bu tek önceden işleme seçeneğiyle yaşar veya ölür.
+> Bir mel spektrogramı sesin bir resmidir: bir eksede zaman, diğerinde frekans, insanların yüksek ses sesini nasıl duyacağını eşleştirmek için mel ölçeğinde frekans kutuları arasında yerleşir. Log-mail spektrogramları konuşma ve ses modelleri için en yaygın sabit ön uçlardır, ancak bazı modeller bunun yerine ham dalga biçiminden öğrenirler, bu yüzden ön uç beslediğiniz modelle eşleşmelidir. Bu derste STFT'yi, mel filtre bankasını, log-mel özelliklerini ve MFCC'leri sıfırdan inşa ediyorsunuz.
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 6 · 01 (Audio Fundamentals)
 **Time:** ~45 minutes
 
