@@ -3,7 +3,7 @@
 > Quatre régimes réglementaires primaires définissent le paysage de la gouvernance de l'IA en 2026. La loi de l'UE sur l'IA (en vigueur le 1er août 2024)  pratiques interdites et l'apprentissage de l'IA à partir du 2 février 2025; obligations relatives au GPAI à partir du 2 août 2025; pleine applicabilité et transparence de l'article 50 le 2 août 2026; GPAI hérité et systèmes à haut risque intégrés le 2 août 2027; pénalités pouvant atteindre 15 millions d'euros ou 3% du chiffre d'affaires mondial. Code de pratique du GPAI (10 juillet 2025): trois chapitres  Transparence, droit d'auteur, sécurité et sécurité  12 engagements; l'application commence en août 2026. UK AISI -> AI Security Institute (février 2025): les signaux de renommée restreignent leur portée. US AISI -> CAISI (juin 2025): Centre de normes et d'innovation en IA au sein du NIST; déménagement vers une posture pro-croissance. Loi sur le cadre coréen de l'IA (adopté en décembre 2024, en vigueur en janvier 2026): L'article 12 établit l'AISI dans le cadre du MSIT; mandat des représentants locaux pour les entreprises étrangères d'IA, l'évaluation des risques, les mesures de sécurité pour l'IA à impact élevé et générative.
 
 **Type:** Learn
-**Languages:** none
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 18 · 18 (frontier frameworks), Phase 18 · 27 (data governance)
 **Time:** ~75 minutes
 
@@ -57,7 +57,7 @@ Renommé d'après l'Institut de sécurité de l'IA. La rebranding réduit la por
 
 ### États-Unis CAISI (juin 2025)
 
-L'administration Trump transforme l'Institut de sécurité de l'IA du NIST en Centre de normes et d'innovation de l'IA. Un changement vers des " politiques d'IA pro-croissance " selon les remarques du sommet d'action de l'IA de Paris du vice-président Vance.
+L'administration Trump transforme l'Institut de sécurité de l'IA du NIST en Centre de normes et d'innovation de l'IA. Le changement vers les "politiques en faveur de la croissance" selon les remarques du sommet d'action sur l'IA de Paris du vice-président Vance. Réduction de l'accent mis sur l'évaluation préalable au déploiement; accent mis sur les normes et le soutien à l'innovation. Contrepoids interne à la position réglementaire de l'UE en matière d'IA Act. En 2026, le NIST a été rebaptisé à nouveau, au Centre pour l'innovation et les normes de progrès de la super-intelligence (CAISSI).
 
 ### Loi sur le cadre de l'IA coréenne
 
@@ -115,7 +115,7 @@ Cette leçon produit `outputs/skill-regulatory-map.md`- En raison d'une descript
 | GPAI | "general-purpose AI" | Large foundation models; systemic-risk subset has additional obligations |
 | Article 50 | "transparency obligations" | AI-generated content labelling; applies Aug 2026 |
 | UK AISI | "AI Security Institute" | Renamed Feb 2025; narrower frontier-security focus |
-| CAISI | "US center for AI standards" | Renamed Jun 2025 from AI Safety Institute; pro-growth posture |
+| CAISI | "US center for AI standards" | Renamed Jun 2025 from AI Safety Institute; pro-growth posture; renamed CAISSI in 2026 |
 | Korean AI Framework Act | "MSIT horizontal regulation" | First Asian comprehensive AI law; effective Jan 2026 |
 | Systemic-risk GPAI | "the 1e25 FLOP threshold" | Additional obligations tier; estimated 5-15 companies bound |
 
