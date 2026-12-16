@@ -3,7 +3,7 @@
 > Cuatro regímenes reguladores primarios definen el panorama de gobernanza de IA de 2026. La Ley de IA de la UE (en vigor el 1 de agosto de 2024)  prácticas prohibidas y alfabetización en IA a partir del 2 de febrero de 2025; obligaciones de GPAI a partir del 2 de agosto de 2025; plena aplicabilidad y transparencia del artículo 50 el 2 de agosto de 2026; GPAI heredado y sistemas de alto riesgo integrados el 2 de agosto de 2027; sanciones de hasta 15 millones de EUR o el 3% del volumen de negocios global. Código de práctica de la GPAI (10 de julio de 2025): tres capítulos  Transparencia, Derechos de Autor, Seguridad y Seguridad  12 compromisos; la aplicación comienza en agosto de 2026. Reino Unido AISI -> Instituto de Seguridad de la Inteligencia Artificial (febrero 2025): las señales de renombre tienen un alcance más reducido. US AISI -> CAISI (junio 2025): Centro de Estándares e Innovaciones de Inteligencia Artificial bajo NIST; cambio hacia una postura favorable al crecimiento. La Ley Marco de IA de Corea (aprobada en diciembre de 2024, vigente en enero de 2026): El artículo 12 establece AISI bajo MSIT; manda representantes locales para empresas extranjeras de IA, evaluación de riesgos, medidas de seguridad para IA de alto impacto y generativa.
 
 **Type:** Learn
-**Languages:** none
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 18 · 18 (frontier frameworks), Phase 18 · 27 (data governance)
 **Time:** ~75 minutes
 
@@ -57,7 +57,7 @@ Renombrado por el Instituto de Seguridad de la IA. La nueva marca reduce el alca
 
 ### US CAISI (junio 2025)
 
-La administración Trump transforma el Instituto de Seguridad de la IA del NIST en el Centro de Estándares e Innovación de la IA. Cambiar hacia "políticas de IA a favor del crecimiento" según las observaciones de la Cumbre de Acción de la IA de París del VP Vance. Reducido el énfasis en la evaluación previo al despliegue; énfasis en los estándares y el apoyo a la innovación. contrapeso interno a la postura regulatoria de la Ley de IA de la UE.
+La administración Trump transforma el Instituto de Seguridad de Inteligencia Artificial del NIST en el Centro de Estándares e Innovación de Inteligencia Artificial. Cambiar hacia "políticas de IA a favor del crecimiento" según las observaciones de la Cumbre de Acción de la IA de París del VP Vance. Reducción del énfasis en la evaluación previa a la implementación; énfasis en las normas y el apoyo a la innovación. Contrarrespecto nacional a la postura regulatoria de la Ley de IA de la UE. En 2026 el NIST lo renombró nuevamente, al Centro para Avanzar la Innovación y los Estándares para la Super Inteligencia (CAISSI).
 
 ### Ley marco de IA coreana
 
@@ -115,7 +115,7 @@ Esta lección produce`outputs/skill-regulatory-map.md`. Dado una descripción de
 | GPAI | "general-purpose AI" | Large foundation models; systemic-risk subset has additional obligations |
 | Article 50 | "transparency obligations" | AI-generated content labelling; applies Aug 2026 |
 | UK AISI | "AI Security Institute" | Renamed Feb 2025; narrower frontier-security focus |
-| CAISI | "US center for AI standards" | Renamed Jun 2025 from AI Safety Institute; pro-growth posture |
+| CAISI | "US center for AI standards" | Renamed Jun 2025 from AI Safety Institute; pro-growth posture; renamed CAISSI in 2026 |
 | Korean AI Framework Act | "MSIT horizontal regulation" | First Asian comprehensive AI law; effective Jan 2026 |
 | Systemic-risk GPAI | "the 1e25 FLOP threshold" | Additional obligations tier; estimated 5-15 companies bound |
 
