@@ -3,7 +3,7 @@
 > Schluntz và Zhang (Anthropic, Dec 2024) phân biệt các dòng công việc (các con đường được xác định trước) với các đại lý (phương tiện sử dụng động lực). Năm mô hình dòng công việc bao gồm hầu hết các trường hợp. Bắt đầu với các cuộc gọi API trực tiếp. Chỉ thêm các đại lý khi không thể dự đoán các bước.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 14 · 01 (Agent Loop)
 **Time:** ~60 minutes
 
@@ -22,10 +22,12 @@ Các nhóm tìm kiếm các khung đa đại lý cho các vấn đề cần mộ
 
 ### Phòng làm việc đối với các đại lý
 
+Sự khác biệt giữa một dòng công việc và một đại lý là ai kiểm soát toàn bộ con đường thực hiện: kỹ sư xác định nó trong một dòng công việc, ngay cả khi mô hình chọn một nhánh; trong một đại lý, mô hình hướng dẫn nó.
+
 - **Workflow.**LLM và công cụ được sắp xếp thông qua các con đường mã được xác định trước.
 - **Agent.**LLM động hướng công cụ của riêng họ và thực hiện các bước của riêng họ.
 
-Cả hai đều có vị trí của mình. Dòng công việc rẻ hơn, nhanh hơn và dễ dàng để gỡ lỗi.
+Các dòng công việc rẻ hơn, nhanh hơn và dễ dàng để gỡ lỗi. Các đại lý mở ra các vấn đề mở nhưng làm cho các chế độ thất bại khó để suy luận về.
 
 ### Các LLM tăng cường
 
@@ -77,6 +79,7 @@ workflow-chain
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 Mỗi mô hình in dấu vết của nó. Tổng số các dòng mã cho mỗi mô hình là ~ 10-15; chi phí của một khung được đo bằng hàng ngàn.
