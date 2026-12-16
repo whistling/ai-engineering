@@ -1,9 +1,9 @@
 # Le modèle d'évaluation de la langue
 
-> Un modèle qui réussit bien dans une tâche que vous ne pouvez pas définir est un modèle qui réussit bien par hasard.
+> Un harnais d'évaluation de modèle de langage est le code qui exécute un modèle contre un ensemble fixe de tâches et rapporte des scores comparables: la définition de tâche, la métrique, le coureur et le tableau de classement dans une forme courte et échangeable. Dans cette leçon, vous construisez un petit harnais d'évaluation de l'IM à partir de zéro, la même forme que l'harnais d'évaluation de l'IM d'EleutherAI. Un modèle qui réussit bien dans une tâche que vous ne pouvez pas définir est un modèle qui réussit par accident.
 
 **Type:** Build
-**Languages:** Python
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 19 lessons 42 to 45
 **Time:** ~90 minutes
 
@@ -20,7 +20,7 @@ Un nouveau modèle de langage arrive chaque semaine. La revendication du marketi
 
 Sans harnais dans votre repo, vous comparez deux modèles par vibration. Avec un harnais, vous les comparez par score sur un ensemble de tâches fixes avec une métrique fixe, sur une sortie JSON, vous pouvez différer. Le harnais est le contrat entre la course d'hier et la course d'aujourd'hui. Sans lui, les régressions vont.
 
-Le piège est de trop adapter le harnais à un seul modèle. La solution est la même piège à l'envers: le harnais est assez petit pour être lu en quinze minutes, les tâches sont assez petites pour être expédiées dans le repo, les mesures sont écrites à partir de zéro pour qu'un collègue puisse les vérifier, et l'adaptateur est le seul endroit où le code spécifique au modèle vit. S'échangez l'adaptateur, le tableau de bord bouge; échangez les tâches, le tableau de bord bouge. Rien d'autre ne devrait bouger.
+Le piège est de trop adapter le harnais à un seul modèle. Le problème est de garder chaque choix spécifique au modèle hors du harnais: le harnais est assez petit pour être lu en quinze minutes, les tâches sont assez petites pour être expédiées dans le repo, les mesures sont écrites à partir de zéro pour qu'un collègue puisse les vérifier, et l'adaptateur est le seul endroit où le code spécifique au modèle vit. S'échangez l'adaptateur, le tableau de bord bouge; échangez les tâches, le tableau de bord bouge. Rien d'autre ne devrait bouger.
 
 ## Le concept
 
@@ -135,6 +135,7 @@ Chaque métrique est une petite fonction avec un test unitaire. La suite de test
 
 ```bash
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 Le script seme les fixtures lors de la première course, les note avec l'adaptateur de jouets (qui obtient chaque fixation correctement), et écrit `outputs/leaderboard.json`. Le score global est de 1,0 avec l' adaptateur de jouets; le test de l' adaptateur de bâton en `test_main.py`montre le même harnais produit 0,0 lorsque l'adaptateur ne peut pas répondre.
