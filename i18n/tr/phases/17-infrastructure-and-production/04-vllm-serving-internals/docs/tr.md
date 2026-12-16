@@ -3,7 +3,7 @@
 > Modern servis motorlarının üretimi üç komplo etkisiyle yapılır, tek bir numara değil. PagedAttention her zaman açık. Sürekli serileme, yeni istekleri çözme iterasyonları arasında aktif seriye enjekte eder. Parça dolandırıcılık parçaları uzun ipuçları böylece kodlama tokenleri asla açlıktan ölmez. Üçünü de açarsanız, bir H100 SXM5'de Llama 3.3 70B FP8'in 128 eşzamanlı 'de 2.200-2.400 tok/s'i harekete geçiriyor. Bu ders, vLLM'nin programlayıcı ve dikkat çekirdeğini okuyor  üç tekniğin referans motorunu  bir düzeyde çizim yapabileceğiniz bir seviyede ve bir oyuncak sürekli batcher ile sona erer `code/main.py`Programlar vLLM'nin yaptığı gibi önceden doldurulur ve çözülür.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy continuous batching scheduler)
+**Languages:** Python, TypeScript (stdlib, toy continuous batching scheduler)
 **Prerequisites:** Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)
 **Time:** ~75 minutes
 
@@ -11,7 +11,7 @@
 
 - PagedAttention'u KV önbelleği tahsiscisi olarak açıklayın: bloklar, blok tabloları ve neden parçalanma üretim yükünde% 4'ten düşük kalır.
 - İterasyon düzeyinde sürekli serileme diyalogu: bitmiş dizilerin seriyi nasıl terk ettiğini ve yeni dizilerin boşaltılmadan nasıl birleştiğini gösterir.
-- Bir cümlede parçalanmış prefill'i tanımlayın ve hangi gecikme metrikini koruduğunu belirtin (söyleme: TTFT kuyruk, geçiş anlamına gelmez).
+- Bir cümle ve isimde parçalanmış prefill'i tanımlayın ve hangi gecikme metrikini korur (söyleyin: aynı anda decode edilenlerin ITL kuyrukudur, geçiş anlamına gelmez).
 - Her optimizasyonu bir anda etkinleştirmeden önce, vLLM özellik kombinasyonunu sürümünüz için uyumluluk matrisine karşı kontrol edin.
 
 ## Sorun
@@ -28,9 +28,9 @@ VLLM üç sorunu bir anda çözer. PagedAttention, KV önbelleğinin parçalanma
 
 KV önbelleği .`num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`Llama 3.3 70B için 8192 token, yani BF16'da yaklaşık 1.25 GB bir dizi. Eğer her talebe 8192 slot önceden rezervasyon yaparsanız ancak ortalama talebe sadece 1500 token kullanırsanız, rezervasyon yaptığınız HBM'nin yaklaşık %82'ini harcıyorsunuz. Klasik parti bu harcamaları öder.
 
-PagedAttention, bu fikri OS sanal bellekinden ödünç alır. KV önbelleği dizi başına bitişik değildir. Sıkı boyutlu bloklara (öntemli 16 token) tahsis edilir. Her dizi, mantıklı token konumlarını fiziksel blok kimliklerine harcayacak bir blok tablosuna sahiptir. Bir dizi tahsis edilen blokların ötesinde büyüdüğünde, bir blok daha eklenir. Bitirdiğinde, blokları havuza geri döner.
+PagedAttention, bu fikri OS sanal bellekinden ödünç alır. KV önbelleği dizi başına bitişik değildir.`ROCM_ATTN`Her bir dizide mantıklı token konumlarını fiziksel blok kimliklerine harcayacak bir blok tablosu vardır. Bir dizide tahsis edilen blokların ötesinde büyüdükçe, bir blok daha eklenir. Bitirdiğinde, blokları havuza geri döner.
 
-Fragmentasyon %60-80%'den (klasik) %4'ten (PagedAttention) aşağıya düşüyor.`--gpu-memory-utilization`(devay 0.9), vLLM'ye yükleme ağırlıkları ve etkinleştirmelerinden sonra KV blokları için ne kadar HBM rezervasyonu yapması gerektiğini söyler.
+Fragmentasyon %60-80%'den (klasik) %4'ten (PagedAttention) aşağıya düşüyor.`--gpu-memory-utilization`, bir vLLM instance'nin kullanabileceği GPU'nun HBM'sinin toplamı: KV blokları ağırlık ve etkinleştirmelerden sonra bu payın kalanını alır, bu nedenle 0.5 tüm instance'ı kartın yarısına kapatır. vLLM v0.34.0'da, CUDA ve ROCm'de varsayılan olarak etkin olan ve ölçülen serbest bellekten önbelleği boyutlandıran genişletilebilir KV önbelleği ile varsayılan 1.0'e ve eski tahmin tabanlı boyutlandırma ile 0.92'ye geçer. Normal genişletilebilir saklama durumunda ayarlanmamış bırakın. Sıkıntılı bir istisna:`--kv-cache-memory-bytes`vLLM KV önbelleğini o kadar çok bayt'a boyutuyor ki, onu görmezden geliyor `--gpu-memory-utilization`, yani 0.5 artık örneği kartın yarısına sınırlamıyor.
 
 ### Sürekli iterasyon düzeyinde serileme
 
@@ -44,7 +44,7 @@ Her dekodlama aşamasında sürekli seri çalışması yürütülür.`RUNNING`li
 
 İsteğe bağlı olarak, bir seri seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, bir seri olarak, 2026 vLLM olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir dizi olarak, bir olarak, bir olarak, bir olarak,`V1 scheduler`Anahtar değişmezliği: programlayıcı, her dekodlama iterasyonunda bir kez çalıştırılır, istek için değil.
 
-### Parçalama prefill TTFT kuyruğunu korur
+### Parçalama prefill, ITL kuyrukunu korur.
 
 Prefill hesaplama bağlıdır. Llama 3.3 70B'de 32k-token istek bir H100'de ~800 ms saf prefill alır. Prefill çalışırken, seri bekleyen diğer her dizi için tokenleri çözün. Bir servis döngüsünde, bir uzun istek için ilk token gecikmesi (TTFT) onlarca diğer kullanıcı için inter-token gecikme (ITL) blip olur.
 
@@ -130,9 +130,9 @@ Bu ders bize çok yararlı .`outputs/skill-vllm-scheduler-reader.md`. Bir servis
 | Chunked prefill | "prefill splitting" | Break long prefill into 512-token slices interleaved with decode |
 | TTFT | "first token time" | Prefill + queue + network; dominated by prefill at long prompts |
 | ITL | "inter-token latency" | Time between consecutive decode tokens; dominated by batch size |
-| Goodput | "throughput that meets SLO" | Tokens/sec where every request still hit TTFT and ITL targets |
+| Goodput | "throughput that meets SLO" | Requests/sec that still hit TTFT and ITL targets (Phase 17 · 08 reports it as the share of requests) |
 | V1 scheduler | "the new scheduler" | vLLM's 2026 scheduler; runs continuous batching with chunked prefill |
-| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM reserved for KV blocks after weights and activations |
+| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM one instance may use in total; KV blocks get what is left after weights and activations. Ignored when `--kv-cache-memory-bytes` is set |
 
 ## Daha Fazla Okumak
 
