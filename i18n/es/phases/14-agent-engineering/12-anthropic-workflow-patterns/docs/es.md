@@ -3,7 +3,7 @@
 > Schluntz y Zhang (Anthropic, Dec 2024) distinguen los flujos de trabajo (caminos predefinidos) de los agentes (uso de herramientas dinámicas).
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 14 · 01 (Agent Loop)
 **Time:** ~60 minutes
 
@@ -22,10 +22,12 @@ Los equipos buscan marcos multiagentes para problemas que requieren una sola lla
 
 ### Flujos de trabajo contra agentes
 
+La diferencia entre un flujo de trabajo y un agente es quién controla el camino de ejecución general: el ingeniero lo define en un flujo de trabajo, incluso cuando el modelo elige una rama; en un agente, el modelo lo dirige.
+
 - **Workflow.**Los LLM y las herramientas orquestadas a través de caminos de código predefinidos.
 - **Agent.**Los LLM dirigen dinámicamente sus propias herramientas y toman sus propios pasos.
 
-Los agentes desbloquean problemas sin fin, pero hacen que los modos de falla sean más difíciles de razonar.
+Los flujos de trabajo son más baratos, más rápidos y más fáciles de deshacer.
 
 ### El LLM aumentado
 
@@ -77,6 +79,7 @@ workflow-chain
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 Cada patrón imprime su rastro. El total de líneas de código por patrón es de ~10-15; el costo de un marco se mide en miles.
