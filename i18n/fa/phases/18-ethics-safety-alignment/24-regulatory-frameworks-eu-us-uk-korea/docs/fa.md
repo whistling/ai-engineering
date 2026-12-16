@@ -3,7 +3,7 @@
 > چهار رژیم اصلی تنظیم کننده چشم انداز حاکمیت هوش مصنوعی 2026 را تعریف می کند. قانون AI اتحادیه اروپا (در اثر 1 اوت 2024)  اعمال ممنوع و سواد هوش مصنوعی از 2 فوریه 2025؛ تعهدات GPAI از 2 اوت 2025؛ کاربرد کامل و شفافیت ماده 50 2 اوت 2026; GPAI قدیمی و سیستم های با ریسک بالا 2 اوت 2027; مجازات تا 15 میلیون یورو یا 3٪ از گردش جهانی. کد عملی GPAI (10 ژوئیه 2025): سه فصل  شفافیت، حق اشاعت، ایمنی و امنیت  12 تعهد؛ اجرای آن از اوت 2026 آغاز می شود. AISI -> موسسه امنیت هوش مصنوعی بریتانیا (فروری 2025): نامگذاری سیگنال ها دامنه محدودتر است. US AISI -> CAISI (جون 2025): مرکز استاندارد های هوش مصنوعی و نوآوری تحت NIST؛ تغییر به سمت موضع حمایت از رشد. قانون چارچوب هوش مصنوعی کره ای (از دسامبر 2024 تصویب شد، تا ژانویه 2026): ماده 12 AISI را تحت MSIT ایجاد می کند؛ نمایندگان محلی را برای شرکت های خارجی هوش مصنوعی، ارزیابی ریسک، اقدامات ایمنی برای هوش مصنوعی با تأثیر بالا و تولید کننده، اجباری می کند.
 
 **Type:** Learn
-**Languages:** none
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 18 · 18 (frontier frameworks), Phase 18 · 27 (data governance)
 **Time:** ~75 minutes
 
@@ -57,7 +57,7 @@
 
 ### US CAISI (جون 2025)
 
-دولت ترامپ موسسه ایمنی هوش مصنوعی NIST را به مرکز استانداردهای هوش مصنوعی و نوآوری تبدیل می کند. تغییر به سمت "سیاست های هوش مصنوعی در جهت رشد" بر اساس اظهارات اجلاس فعالیت هوش مصنوعی پاریس وی پی وانس. کاهش تاکید بر ارزیابی پیش از انتشار؛ تاکید بر استانداردها و حمایت از نوآوری. وزن ضد داخلی به موضع نظارتی قانون هوش مصنوعی اتحادیه اروپا.
+دولت ترامپ موسسه ایمنی هوش مصنوعی NIST را به مرکز استانداردهای هوش مصنوعی و نوآوری تبدیل می کند. تغییر به سمت "سیاست های هوش مصنوعی در جهت رشد" بر اساس اظهارات وی پی وانس در نشست فعالیت هوش مصنوعی پاریس. تاکید کمتر بر ارزیابی پیش از انتشار؛ تاکید بر استانداردها و حمایت از نوآوری. وزن ضد داخلی در برابر قانون AI اتحادیه اروپا در سال 2026 NIST دوباره آن را به مرکز پیشرفت نوآوری و استانداردهای هوش فوق العاده (CAISSI) تغییر نام داد.
 
 ### قانون چارچوب هوش مصنوعی کره
 
@@ -115,7 +115,7 @@ an-eu-act-timeline
 | GPAI | "general-purpose AI" | Large foundation models; systemic-risk subset has additional obligations |
 | Article 50 | "transparency obligations" | AI-generated content labelling; applies Aug 2026 |
 | UK AISI | "AI Security Institute" | Renamed Feb 2025; narrower frontier-security focus |
-| CAISI | "US center for AI standards" | Renamed Jun 2025 from AI Safety Institute; pro-growth posture |
+| CAISI | "US center for AI standards" | Renamed Jun 2025 from AI Safety Institute; pro-growth posture; renamed CAISSI in 2026 |
 | Korean AI Framework Act | "MSIT horizontal regulation" | First Asian comprehensive AI law; effective Jan 2026 |
 | Systemic-risk GPAI | "the 1e25 FLOP threshold" | Additional obligations tier; estimated 5-15 companies bound |
 
