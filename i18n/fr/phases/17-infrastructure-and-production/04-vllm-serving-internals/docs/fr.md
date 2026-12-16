@@ -3,7 +3,7 @@
 > Le débit moderne du moteur de service repose sur trois défauts de composition, pas sur un seul truc. PagedAttention est toujours activée. Le batchage continu injecte de nouvelles demandes dans le batch actif entre les itérations de décode. Des tranches de pré-remplissage en morceaux font des longues instructions, donc les jetons de décode ne meurent jamais de faim. Allumez les trois et un Llama 3.3 70B FP8 sur un H100 SXM5 pousse 2 200 à 2 400 tok/s à 128 simultanément  environ 25% au-dessus de la vLLM et 3-4x une boucle PyTorch naïve. Cette leçon lit le programmeur et le noyau d'attention de vLLM  le moteur de référence pour les trois techniques  à un niveau que vous pouvez diagrammer, et se termine par un batcher continu de jouets en `code/main.py`que les horaires se remplissent et décodent de la même manière que VLLM.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy continuous batching scheduler)
+**Languages:** Python, TypeScript (stdlib, toy continuous batching scheduler)
 **Prerequisites:** Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)
 **Time:** ~75 minutes
 
@@ -11,7 +11,7 @@
 
 - Expliquez PagedAttention comme un allocateur de cache KV: blocs, tables de blocs, et pourquoi la fragmentation reste inférieure à 4% à la charge de production.
 - Diagramme de la séquence continue au niveau de l'itération: comment les séquences terminées quittent le lot et les nouvelles se joignent sans se vider.
-- Décrire le pré-remplissage en morceaux dans une phrase et nommer la métrique de latence qu'elle protège (indice: c'est la queue TTFT, pas le débit moyen).
+- Décrire le pré-remplissage en morceaux dans une phrase et nommer la métrique de latence qu'elle protège (indice: il s'agit de la queue ITL des décodes concurrents, pas de la capacité moyenne).
 - Vérifiez une combinaison de fonctionnalités vLLM par rapport à la matrice de compatibilité de votre version avant d'activer chaque optimisation à la fois.
 
 ## Le problème
@@ -28,9 +28,9 @@ La production par défaut de 2026 est activée, vous devez comprendre ce que cha
 
 Un cache KV est `num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`Pour Llama 3.3 70B à 8192 jetons, c'est environ 1,25 Go par séquence dans BF16. Si vous réservez 8192 slots à l'avance pour chaque demande mais que la demande moyenne ne utilise que 1500 jetons, vous gaspillez environ 82% du HBM que vous avez réservé.
 
-PagedAttention emprunte l'idée de la mémoire virtuelle du système d'exploitation. Le cache KV n'est pas contigu à chaque séquence. Il est alloué en blocs de taille fixe (par défaut 16 jetons). Chaque séquence a une table de blocs qui cartographient ses positions logiques de jetons aux identifiants de blocs physiques. Lorsqu'une séquence dépasse ses blocs alloués, un autre bloc est ajouté. Quand elle est terminée, ses blocs retournent dans le pool.
+PagedAttention emprunte l'idée de la mémoire virtuelle du système d'exploitation. Le cache KV n'est pas contigu à chaque séquence. Il est alloué en blocs de taille fixe (par défaut 64 jetons dans vLLM v0.34.0; 16 avec le ROCm `ROCM_ATTN`Chaque séquence a une table de blocs qui cartographient ses positions logiques de jetons aux identifiants physiques de blocs. Lorsqu'une séquence dépasse ses blocs alloués, un autre bloc est ajouté.
 
-La fragmentation diminue de 60-80% (classique) à moins de 4% (Attention page). Vous ne pouvez pas activer PagedAttention avec un drapeau  c'est le seul allocateur vLLM navires. Le bouton est `--gpu-memory-utilization`(par défaut 0.9), qui indique à vLLM combien de HBM doit réserver pour les blocs KV après le chargement des poids et des activations.
+La fragmentation diminue de 60-80% (classique) à moins de 4% (Attention page). Vous ne pouvez pas activer PagedAttention avec un drapeau  c'est le seul allocateur vLLM navires. Le bouton est `--gpu-memory-utilization`, la fraction de la HBM du GPU qu'une instance vLLM peut utiliser au total: les blocs KV obtiennent ce qui reste de cette part après les poids et les activations, donc 0,5 coupe toute l'instance à la moitié de la carte. Dans vLLM v0.34.0, il est par défaut de 1.0 avec le cache KV extensible, qui est activé par défaut sur CUDA et ROCm et taille le cache à partir de la mémoire libre mesurée, et de 0.92 avec le formatage basé sur les estimations plus anciennes. Laissez-le non réglé dans le caché extensable normal. Une exception au plafond: quand `--kv-cache-memory-bytes`est réglé, vLLM taille le cache KV à ce nombre de octets et ignore `--gpu-memory-utilization`, donc 0.5 ne limite plus l'instance à la moitié de la carte.
 
 ### Partage continu au niveau de l'itération
 
@@ -44,7 +44,7 @@ Le batchage continu fonctionne entre chaque étape de décode.`RUNNING`à chaque
 
 Les séquences à différentes positions dans leur sortie partagent une fusion vers l'avant.`V1 scheduler`. L'invariable de clé: le planificateur fonctionne une fois par itération de décode, pas une fois par requête.
 
-### Le préchargement en morceaux protège la queue TTFT
+### Le préchargement en morceaux protège la queue de l'ITL
 
 Le préfill est lié au calcul. Une demande de 32k-token sur Llama 3.3 70B prend ~ 800 ms de préfill pur sur un H100. Pendant que le préfill fonctionne, décodez les jetons pour chaque autre séquence dans la séquence d'attente. Dans une boucle de service, la latence de premier jeton (TTFT) d'un long demande devient la latence inter-token (ITL) blip pour des dizaines d'autres utilisateurs.
 
@@ -130,9 +130,9 @@ Cette leçon produit `outputs/skill-vllm-scheduler-reader.md`. Compte tenu de la
 | Chunked prefill | "prefill splitting" | Break long prefill into 512-token slices interleaved with decode |
 | TTFT | "first token time" | Prefill + queue + network; dominated by prefill at long prompts |
 | ITL | "inter-token latency" | Time between consecutive decode tokens; dominated by batch size |
-| Goodput | "throughput that meets SLO" | Tokens/sec where every request still hit TTFT and ITL targets |
+| Goodput | "throughput that meets SLO" | Requests/sec that still hit TTFT and ITL targets (Phase 17 · 08 reports it as the share of requests) |
 | V1 scheduler | "the new scheduler" | vLLM's 2026 scheduler; runs continuous batching with chunked prefill |
-| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM reserved for KV blocks after weights and activations |
+| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM one instance may use in total; KV blocks get what is left after weights and activations. Ignored when `--kv-cache-memory-bytes` is set |
 
 ## Pour en savoir plus
 
