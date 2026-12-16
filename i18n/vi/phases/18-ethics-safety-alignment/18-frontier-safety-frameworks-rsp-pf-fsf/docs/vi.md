@@ -3,7 +3,7 @@
 > Ba khung phòng thí nghiệm chính xác định quản lý ngành công nghiệp của khả năng biên giới năm 2026. Chính sách quy mô chịu trách nhiệm nhân loại v3.0 (Thiáng Hai 2026) giới thiệu các mức độ an toàn AI cấp bậc (ASL-1 đến ASL-5+), được mô hình hóa dựa trên mức độ an toàn sinh học, với ASL-3 được kích hoạt vào tháng 5 năm 2025 cho các mô hình liên quan đến CBRN. OpenAI Preparedness Framework v2 ( Tháng 4 năm 2025) xác định năm tiêu chí cho khả năng theo dõi và tách ra các báo cáo khả năng từ báo cáo bảo vệ. DeepMind Frontier Safety Framework v3.0 (Tháng 9 năm 2025) giới thiệu các cấp độ khả năng quan trọng bao gồm một CCL thao tác độc hại mới. Cả ba hiện có các điều khoản điều chỉnh đối thủ cạnh tranh cho phép hoãn nếu các phòng thí nghiệm đồng nghiệp vận chuyển mà không có bảo vệ tương đương. Sự sắp xếp giữa các phòng thí nghiệm vẫn là cấu trúc, không phải là thuật ngữ: "Thỉ số khả năng", "Thỉ số khả năng cao" và "Thực lượng khả năng quan trọng" chỉ ra các cấu trúc tương tự.
 
 **Type:** Learn
-**Languages:** none
+**Languages:** Python, TypeScript
 **Prerequisites:** Phase 18 · 17 (WMDP), Phase 18 · 07-09 (deception failures)
 **Time:** ~75 minutes
 
@@ -75,7 +75,7 @@ V2.0 (tháng 2 năm 2025) đã thêm một phần Khớp Định Định Định
 - DeepMind "Cấp độ khả năng quan trọng".
 - OpenAI "Thỉ số khả năng cao".
 
-Không có thuật ngữ tiêu chuẩn ngành. Dòng cấu trúc: ba cấp độ khả năng biên giới với các tiêu chí đánh giá được công bố.
+Không có thuật ngữ tiêu chuẩn ngành. Dòng dọc: mỗi trong ba khung xác định ngưỡng khả năng cấp bậc với các tiêu chí đánh giá được công bố. Cả ba bao gồm các khoản điều chỉnh đối thủ cạnh tranh (2025 trở đi).
 
 ### Các trường hợp an toàn
 
@@ -91,7 +91,7 @@ Các trường hợp an toàn khác nhau nhắm vào các trụ cột khác nhau
 
 Các điều khoản điều chỉnh đối thủ cạnh tranh là gây tranh cãi. Các nhà phê bình cho rằng họ tạo ra một cuộc đua xuống đáy: nếu cả ba phòng thí nghiệm sẽ giảm yêu cầu khi một đối thủ cạnh tranh bị lỗi, sự cân bằng chuyển sang đào ngũ. Những người bảo vệ cho rằng thay thế (các biện pháp bảo vệ đơn phương) sẽ tạo ra kết quả tồi tệ hơn nếu phòng thí nghiệm đào ngũ ít ý thức về an toàn hơn.
 
-AISI của Anh, CAISI của Mỹ và Văn phòng AI của EU (Dạy 24) là đối tác quản trị bên ngoài.
+AISI của Anh, CAISSI của Mỹ (trước đây là CAISI) và Văn phòng AI của EU (Lớp 24) là đối tác quản trị bên ngoài.
 
 ### Khi điều này phù hợp với giai đoạn 18
 
