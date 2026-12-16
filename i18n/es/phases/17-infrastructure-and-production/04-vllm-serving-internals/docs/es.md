@@ -3,7 +3,7 @@
 > El rendimiento moderno del motor de servicio se basa en tres fallos de composición, no en un solo truco. PagedAttention siempre está en. El batch continuo inyecta nuevas solicitudes en el batch activo entre las iteraciones de decodificación. Las rebanadas de preempleo en pedazos hacen que los tokens nunca mueran de hambre. Enciende los tres y un Llama 3.3 70B FP8 en un H100 SXM5 empuja 2.200-2.400 tok/s a 128 simultáneos  aproximadamente 25% por encima del propio estándar de vLLM y 3-4 veces un ciclo PyTorch ingenuo. Esta lección lee el programa y el núcleo de atención de vLLM  el motor de referencia para las tres técnicas  en un nivel que puede diagramar, y termina con un juego continuo batcher en `code/main.py`que los horarios preemplen y decodan de la manera que vLLM hace.
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy continuous batching scheduler)
+**Languages:** Python, TypeScript (stdlib, toy continuous batching scheduler)
 **Prerequisites:** Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)
 **Time:** ~75 minutes
 
@@ -11,7 +11,7 @@
 
 - Explica PagedAttention como un alocador de caché KV: bloques, tablas de bloques y por qué la fragmentación se mantiene por debajo del 4% en la carga de producción.
 - Diagrama de la partición continua a nivel de iteración: cómo las secuencias terminadas salen del lote y las nuevas se unen sin drenar.
-- Describa el preempleo en pedazos en una frase y nombre qué métrica de latencia protege (indicación: es cola TTFT, no es el promedio de rendimiento).
+- Describa el preempleo en fragmentos en una frase y nombre qué métrica de latencia protege (indicación: es la cola de ITL de los decodificadores simultáneos, no el promedio de rendimiento).
 - Compruebe una combinación de funciones vLLM con la matriz de compatibilidad de su versión antes de habilitar cada optimización a la vez.
 
 ## El problema
@@ -28,9 +28,9 @@ El modelo de producción 2026 está activado por defecto. Necesitas entender lo 
 
 Un caché KV es`num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`Para Llama 3.3 70B a 8192 tokens, es aproximadamente 1.25 GB por secuencia en BF16. Si reservas 8192 ranuras por adelantado para cada solicitud pero la solicitud promedio solo utiliza 1500 tokens, desperdicias aproximadamente el 82% del HBM reservado.
 
-PagedAttention toma la idea de la memoria virtual del sistema operativo. El caché KV no es contiguo por secuencia. Se asigna en bloques de tamaño fijo (tokens predeterminados 16). Cada secuencia tiene una tabla de bloques que mapea sus posiciones lógicas de tokens a los ID de bloques físicos. Cuando una secuencia se expande más allá de sus bloques asignados, se agrega un bloque más. Cuando termina, sus bloques regresan al grupo.
+PagedAttention toma la idea de la memoria virtual del sistema operativo. KV cache no es contiguo por secuencia. Se asigna en bloques de tamaño fijo (default 64 tokens en vLLM v0.34.0; 16 con el ROCm `ROCM_ATTN`Cada secuencia tiene una tabla de bloques que mapea sus posiciones lógicas de tokens a IDs de bloques físicos. Cuando una secuencia crece más allá de sus bloques asignados, se agrega un bloque más. Cuando termina, sus bloques regresan a la piscina.
 
-La fragmentación cae del 60-80% (clásico) a menos del 4% (Attención pagada).`--gpu-memory-utilization`(default 0.9), que indica a vLLM cuánto HBM debe reservar para los bloques KV después de cargar pesos y activaciones.
+La fragmentación cae del 60-80% (clásico) a menos del 4% (Attención pagada).`--gpu-memory-utilization`, la fracción de la HBM de la GPU que una instancia vLLM puede usar en total: los bloques KV obtienen lo que queda de esa parte después de los pesos y las activaciones, por lo que 0.5 cubre toda la instancia en la mitad de la tarjeta. En vLLM v0.34.0 se establece por defecto en 1.0 con el caché KV extensible, que está activado por defecto en CUDA y ROCm y mide el caché desde la memoria libre medida, y en 0.92 con el tamaño basado en estimaciones más antiguo. Deja sin ajustar en el caso normal de caché extensible. Una excepción al límite máximo: cuando `--kv-cache-memory-bytes`se establece, vLLM tamaños de la caché KV a muchos bytes y ignora `--gpu-memory-utilization`, así que 0.5 ya no limita la instancia a la mitad de la tarjeta.
 
 ### Participación continua en el nivel de iteración
 
@@ -44,7 +44,7 @@ El batch continuo se opera entre cada paso de decodificación.`RUNNING`En cada i
 
 El tamaño del lote nunca se empolga a un número fijo. Secuencias en diferentes posiciones en su salida comparten una fusionada hacia adelante.`V1 scheduler`. La invariante clave: el programador se ejecuta una vez por iteración de decodificación, no una vez por solicitud.
 
-### El preempleo en pedazos protege la cola de TTFT
+### El precarga en pedazos protege la cola del ITL
 
 Prefill es computacional. Una solicitud de 32k-token en Llama 3.3 70B toma ~800 ms de prefill puro en un H100. Mientras que la solicitud de prefill se ejecuta, decodifica las fichas para cada otra secuencia en el lote de espera. En un bucle de servicio, la latencia de primer token (TTFT) de un pedido largo se convierte en la latencia de intertoken (ITL) para docenas de otros usuarios.
 
@@ -130,9 +130,9 @@ Esta lección produce`outputs/skill-vllm-scheduler-reader.md`. Dado un formato d
 | Chunked prefill | "prefill splitting" | Break long prefill into 512-token slices interleaved with decode |
 | TTFT | "first token time" | Prefill + queue + network; dominated by prefill at long prompts |
 | ITL | "inter-token latency" | Time between consecutive decode tokens; dominated by batch size |
-| Goodput | "throughput that meets SLO" | Tokens/sec where every request still hit TTFT and ITL targets |
+| Goodput | "throughput that meets SLO" | Requests/sec that still hit TTFT and ITL targets (Phase 17 · 08 reports it as the share of requests) |
 | V1 scheduler | "the new scheduler" | vLLM's 2026 scheduler; runs continuous batching with chunked prefill |
-| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM reserved for KV blocks after weights and activations |
+| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM one instance may use in total; KV blocks get what is left after weights and activations. Ignored when `--kv-cache-memory-bytes` is set |
 
 ## Leer más
 
