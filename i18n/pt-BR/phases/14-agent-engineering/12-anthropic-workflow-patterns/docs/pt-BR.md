@@ -3,7 +3,7 @@
 > Schluntz e Zhang (Anthropic, Dec 2024) distinguem fluxos de trabalho (pistas predefinidas) de agentes (uso dinâmico de ferramentas). Cinco padrões de fluxo de trabalho cobrem a maioria dos casos. Comece com chamadas diretas de API. Adicione agentes apenas quando as etapas não podem ser previstas.
 
 **Type:** Learn + Build
-**Languages:** Python (stdlib)
+**Languages:** Python (stdlib), TypeScript
 **Prerequisites:** Phase 14 · 01 (Agent Loop)
 **Time:** ~60 minutes
 
@@ -22,10 +22,12 @@ As equipes buscam quadros multi-agente para problemas que querem uma única cham
 
 ### Fluxos de trabalho versus agentes
 
+A diferença entre um fluxo de trabalho e um agente é quem controla o caminho de execução geral: o engenheiro define-o num fluxo de trabalho, mesmo quando o modelo escolhe um ramo; em um agente, o modelo o dirige.
+
 - **Workflow.**LLM e ferramentas orquestradas através de caminhos de código predefinidos.
 - **Agent.**Os LLM dirigem dinâmicamente as suas próprias ferramentas e tomam os seus próprios passos.
 
-Os fluxos de trabalho são mais baratos, mais rápidos e mais fáceis de depurar. Agentes desbloqueam problemas sem fim, mas tornam os modos de falha mais difíceis de raciocinar.
+Os fluxos de trabalho são mais baratos, mais rápidos e mais fáceis de depurar.
 
 ### O Mestrado em Direito e Direito
 
@@ -77,6 +79,7 @@ workflow-chain
 
 ```
 python3 code/main.py
+npx tsx code/main.ts
 ```
 
 Cada padrão imprime seu rastro. O total de linhas de código por padrão é de ~10-15; o custo de uma estrutura é medido em milhares.
