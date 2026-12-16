@@ -3,7 +3,7 @@
 > إنّ معدل إمداد المحركات العاملة الحديثة يعتمد على ثلاث أخطاء مشتركة، وليس على خدعة واحدة. الاهتمام المرفوع دائماً يعمل يتم حقن الطلبات الجديدة في اللحظة النشطة بين إعادة تشكيل الكود. قطع مُزقتة من المُسجلات المُقدمة، تُطالب بالطول، لذا لا تُجوع رموز التشفير أبداً. تشغيل كل ثلاثة و Llama 3.3 70B FP8 على واحد H100 SXM5 يدفع 2,200-2,400 tok / s عند 128 متزامن  حوالي 25% فوق vLLM الخاص الافتراضي و 3-4x حلقة PyTorch ساذجة. يقرأ هذا الدروس الجدول و نواة الاهتمام من vLLM  المحرك المرجعي لجميع التقنيات الثلاث  على مستوى يمكنك رسم الرسم، وينتهي مع لعبة مستمرة المجموعة في `code/main.py`أن المخططات تملأ وتفكّر بالطريقة التي تقوم بها (VLLM)
 
 **Type:** Learn
-**Languages:** Python (stdlib, toy continuous batching scheduler)
+**Languages:** Python, TypeScript (stdlib, toy continuous batching scheduler)
 **Prerequisites:** Phase 17 · 01 (Model Serving), Phase 11 (LLM Engineering)
 **Time:** ~75 minutes
 
@@ -11,7 +11,7 @@
 
 - شرح PagedAttention كمنصب متخزن KV: الكتل، جداول الكتل، ولماذا تبقى التجزئة أقل من 4% عند تحميل الإنتاج.
 - الرسم البياني لتنظيمات مستمرة على مستوى التكرار: كيف تترك التسلسلات المنتهية اللسلة والتي تتضمن جديدة دون استنزاف.
-- وصف المكملات المسبقة المقطوعة في جملة واحدة واسم مقياس التأخير الذي يحمي (لمحة: إنه ذيل TTFT ، وليس متوسط التنقل).
+- وصف المكملات المسبقة المقطوعة في جملة واحدة وأسم مقياس التأخير الذي يحمي (لمحة: هو ذيل ITL للكشفات المتزامنة، وليس متوسط التدفق).
 - تحقق من مزيج ميزات vLLM مقابل ماتريكية التوافق لنسخة الخاص بك قبل تمكين كل تحسين في وقت واحد.
 
 ## المشكلة
@@ -28,9 +28,9 @@
 
 كاش كيف هو`num_layers × 2 × num_heads × head_dim × seq_len × bytes_per_element`في كل تسلسل. بالنسبة للاما 3.3 70B عند 8192 رمزا، وهذا حوالي 1.25 جيجابايت لكل تسلسل في BF16. إذا قمت بحجز مسبق 8192 فتحة لكل طلب ولكن متوسط الطلب لا يستخدم سوى 1500 رمزا، كنت تضيع حوالي 82% من HBM احتجت.
 
-تستعير PagedAttention الفكرة من ذاكرة نظام التشغيل الافتراضي. لا يتم تعيين cache KV على التسلسل. يتم تخصيصه في كتلة ذات حجم ثابت (توهات 16 توهات افتراضية). لكل تسلسل جدول كتلة يقوم بتخريط مواقع الوهات المنطقية الخاصة به إلى أجهزة تعريف كتلة جسدية. عندما ينمو تسلسل ما بعد كتلة المخصصة، يتم إضافة كتلة أخرى. عندما تنتهي، تعود كتلةها إلى حوض البحيرة.
+تمت القراءة من ذاكرة نظام التشغيل الافتراضي. لا يتم توزيع الاحتفاظ بالخزينة في KV على التسلسل. يتم تخصيصها في كتلة ذات الحجم الثابت (التي يتم تخصيصها 64 رمزا افتراضيًا في vLLM v0.34.0 ؛ 16 مع ROCm `ROCM_ATTN`كل تسلسل لديه جدول كتلة يرسم مواقع رمزها المنطقية إلى معرفات كتلة جسدية. عندما ينمو تسلسل ما بعد كتلة المخصصة له، يتم إضافة كتلة أخرى. عندما تنتهي، تعود كتلتها إلى السباحة.
 
-انخفضت التجزئة من 60-80% (معتاد) إلى أقل من 4% (PagedAttention). لا يمكنك تمكين PagedAttention مع العلم  هو السفن التخصيصية الوحيدة vLLM. الزر هو `--gpu-memory-utilization`(الوضع الافتراضي 0.9) ، الذي يخبر vLLM كمية HBM أن تستخدمه للكتلات KV بعد وزن الحمل والتنشيط.
+انخفضت التجزئة من 60-80% (معتاد) إلى أقل من 4% (PagedAttention). لا يمكنك تمكين PagedAttention مع العلم  هو السفن التخصيصية الوحيدة vLLM. الزر هو `--gpu-memory-utilization`، الجزء من HBM من GPU التي يمكن أن تستخدم مثال واحد vLLM في الإجمال: حجر KV الحصول على ما تبقى من ذلك الجزء بعد الوزن والتنشيط، لذلك 0.5 تقف على كل مثال في نصف بطاقة. في vLLM v0.34.0 فإنه افتراضي إلى 1.0 مع التخزين KV الموسع، الذي يعمل بشكل افتراضي على CUDA و ROCm وتحجيم التخزين من ذاكرة الحرية القياسية، و إلى 0.92 مع التخزين القديم القائم على التقدير. اتركها غير محددة في حالة الاحتفاظ الطبيعية استثناء واحد للحد: عندما`--kv-cache-memory-bytes`يتم تعيينها ، vLLM يحدد حجم الاحتفاظ KV إلى ذلك العديد من البايتات ويتجاهل `--gpu-memory-utilization`، لذا 0.5 لم يعد يحد من الحالة إلى نصف البطاقة.
 
 ### الإعداد المستمر على مستوى التكرار
 
@@ -44,7 +44,7 @@
 
 لا يتم إعادة حجم الحزمة إلى رقم ثابت. تتشارك التسلسلات في مواقع مختلفة في خروجهما واحدة متضخمة إلى الأمام. في 2026 vLLM هذا يسمى `V1 scheduler`. عدم تغير المفتاح: يقوم المخطط بتشغيل مرة واحدة لكل تكرار للكشف وليس مرة واحدة لكل طلب.
 
-### الاحتمالات المسبقة المقطوعة تحمي ذيل TTFT
+### المكملات المسبقة المقطوعة تحمي ذيل الـ ITL
 
 يحتوي إعداد الـ 32k-token على Llama 3.3 70B على ~ 800 ms من إعداد الـ prefill النقي على H100 واحد. أثناء إعداد الـ prefill ، قم بتشخيص الرموز لكل تسلسل آخر في المجموعة. في حلقة خدمة ، يصبح تأخير الـ first-token latency (TTFT) من إشارة طويلة إطار التأخير بين الرموز (ITL) لعدد من المستخدمين الآخرين.
 
@@ -130,9 +130,9 @@ tensor-parallel
 | Chunked prefill | "prefill splitting" | Break long prefill into 512-token slices interleaved with decode |
 | TTFT | "first token time" | Prefill + queue + network; dominated by prefill at long prompts |
 | ITL | "inter-token latency" | Time between consecutive decode tokens; dominated by batch size |
-| Goodput | "throughput that meets SLO" | Tokens/sec where every request still hit TTFT and ITL targets |
+| Goodput | "throughput that meets SLO" | Requests/sec that still hit TTFT and ITL targets (Phase 17 · 08 reports it as the share of requests) |
 | V1 scheduler | "the new scheduler" | vLLM's 2026 scheduler; runs continuous batching with chunked prefill |
-| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM reserved for KV blocks after weights and activations |
+| `--gpu-memory-utilization` | "the memory knob" | Fraction of HBM one instance may use in total; KV blocks get what is left after weights and activations. Ignored when `--kv-cache-memory-bytes` is set |
 
 ## المزيد من القراءة
 
