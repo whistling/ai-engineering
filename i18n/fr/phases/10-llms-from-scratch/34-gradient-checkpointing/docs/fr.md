@@ -1,6 +1,6 @@
 # Récupération du point de contrôle et de l'activation
 
-> Backprop conserve chaque activation intermédiaire. À 70B paramètres et 128K contexte qui est 3 TB d'activations par rang. Checkpointing négocie FLOPs pour la mémoire: recomputer au lieu de sauvegarder. La question est de savoir quels segments à laisser tomber, et la réponse n'est pas "tous".
+> Le point de contrôle gradient est une technique d'entraînement qui économise la mémoire en conservant seulement certaines activations intermédiaires pendant le passage vers l'avant et en recomputant le reste pendant la propagation vers l'arrière. Dans cette leçon, vous le construisez en NumPy, avec un modèle de coûts et un estimateur de mémoire, et vous déterminez quels segments valent la peine de se recomputer. Le support arrière maintient chaque activation intermédiaire. À 70B paramètres et 128K contexte qui est 3 TB d'activations par rang. Les opérations de point de contrôle FLOPs pour la mémoire: recomputer au lieu de sauvegarder. La question est de savoir quels segments laisser tomber, et la réponse n'est pas "tous".
 
 **Type:** Build
 **Languages:** Python (with numpy, optional torch)
@@ -11,7 +11,7 @@
 
 La formation d'un transformateur stocke, pour chaque couche, les entrées de chaque opération différenciée en arrière: les entrées d'attention, les projections Q/K/V, la sortie softmax, les entrées FFN, les sorties de norme et le flux résiduel.`d`, longueur de la séquence `L`, lot `B`, c' est à l' ordre de `12 * B * L * d`flottent par couche.
 
-Pour `d=8192, L=8192, B=1`Un modèle de 64 couches est 51 Go d'activations  et c'est avant que vous multipliez par la taille du microbatch, avant que vous ajoutiez des intermédiaires attention-softmax (`L^2`par tête), et avant de faire des copies partielles parallèles à la tenseur.
+Pour `d=8192, L=8192, B=1`, c'est environ 805M valeurs, ou 1,6 GB / couche en BF16. un modèle 64 couches est environ 103 GB d'activations, et c'est avant que vous multipliez par la taille de microbatch, avant que vous ajoutez attention-softmax intermédiaires (`L^2`par tête), et avant de faire des copies partielles parallèles à la tenseur.
 
 Le projet de loi bilatéral: les poids BF16 plus l'état de l'optimisateur peuvent s'adapter à 80 Go, mais les activations vous poussent au-delà. Le contrôle de gradation (alias recomptage d'activation) est la solution standard.
 
